@@ -21,6 +21,8 @@ export type ResultCase =
   | { id: string; kind: "card"; image: string; label: string; alt: string }
   | { id: string; kind: "pair"; before: string; after: string; label: string; beforeCaption: string; afterCaption: string };
 export const RESULT_CASES: ResultCase[] = [
+  { id: "men-abdomen-1", kind: "card", image: `${R}/men-abdomen-1.jpg`, label: "men · abdomen", alt: "before and after, men's abdomen, front view" },
+  { id: "men-abdomen-2", kind: "card", image: `${R}/men-abdomen-2.jpg`, label: "men · exilis® + ems · 4 weeks", alt: "before and after, men's abdomen, exilis and ems, 4 weeks" },
   { id: "exilis-front", kind: "card", image: `${R}/exilis-front-session1-3.jpg`, label: "exilis® · session 1 → 3", alt: "before and after, front view, exilis session 1 to session 3" },
   { id: "exilis-side", kind: "card", image: `${R}/exilis-side-session1-3.jpg`, label: "exilis® · session 1 → 3", alt: "before and after, side view, exilis session 1 to session 3" },
   { id: "front-s1-s3", kind: "pair", before: `${R}/front-session1-before.jpg`, after: `${R}/front-session3-after.jpg`, label: "session 1 → session 3", beforeCaption: "session 1", afterCaption: "session 3" },
