@@ -391,7 +391,9 @@ export default function ProposalExperience({ view, checkoutState }: Props) {
             </div>
 
             {/* goals: official diagram with only her zones + her goals */}
+            {(zones.length > 0 || goalLabels.length > 0) && (
             <div className="pp-goals" data-reveal style={{ ["--d" as string]: "0.3s" }} aria-label={t.goalsEyebrow}>
+              {zones.length > 0 && (
               <div className="pp-map">
                 <p className="pp-map-title">session area map</p>
                 <div className="pp-map-figs">
@@ -410,6 +412,7 @@ export default function ProposalExperience({ view, checkoutState }: Props) {
                   ))}
                 </div>
               </div>
+              )}
               <div className="pp-goals-text">
                 <p className="pp-eyebrow">{t.goalsEyebrow}</p>
                 {zoneLabels.length > 0 && (
@@ -430,6 +433,7 @@ export default function ProposalExperience({ view, checkoutState }: Props) {
                 )}
               </div>
             </div>
+            )}
           </div>
         </section>
 
