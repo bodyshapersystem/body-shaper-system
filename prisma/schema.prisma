@@ -1431,6 +1431,8 @@ model ClientProposal {
   zones                   String[]       @default([])
   goals                   String[]       @default([])
   personalMessage         String?
+  systemNoteTitle         String? // optional: replaces the founder block with a "why this system" note
+  systemNoteText          String?
   internalNotes           String? // Hub-only, never sent to the page
   programs                Json // ProposalProgram[] — see src/lib/proposals/types.ts
   recommendedKey          String?

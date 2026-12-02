@@ -45,6 +45,7 @@ export type ProposalView = {
   showWelcomeVideo: boolean;
   welcomeVideoSrc: string | null;
   founder: { title: string; bio: string | null };
+  systemNote: { title: string; text: string } | null;
   results: ResultCase[];
   payment: { status: string | null; programKey: string | null; mode: string | null; balanceDueCents: number };
   assessment: null | {
@@ -101,6 +102,7 @@ export async function buildProposalView(p: ClientProposal, opts: { sample?: bool
       title: settings?.founderTitle ?? "the vision behind body shaper system™",
       bio: (lang === "es" ? settings?.founderBioEs : settings?.founderBio) || null,
     },
+    systemNote: p.systemNoteText ? { title: p.systemNoteTitle || (lang === "es" ? "por qué este sistema es para ti" : "why this system is for you"), text: p.systemNoteText } : null,
     results: RESULT_CASES.filter((c) => resultIds.includes(c.id)),
     payment: {
       status: p.checkoutStatus,
@@ -153,6 +155,8 @@ export function sampleProposal(lang: Lang = "en"): ClientProposal {
     zones: ["legs"],
     goals: ["laxity", "muscle-tone", "firmness"],
     personalMessage: null,
+    systemNoteTitle: null,
+    systemNoteText: null,
     internalNotes: null,
     programs: (lang === "es"
       ? KEY_BISCAYNE_TEMPLATE_ES.map((p) => {
