@@ -378,7 +378,7 @@ const es: Copy = {
   founderDefaultBio:
     "body shaper system™ nació para integrar tecnología avanzada de contorno corporal en una estrategia personalizada — diseñada alrededor del cuerpo, los objetivos y la vida de cada mujer — con acompañamiento cercano en cada etapa de su transformación.",
   resultsEyebrow: "resultados reales",
-  resultsTitle: "clientas reales, protocolos reales",
+  resultsTitle: "clientes reales, protocolos reales",
   resultsIntro: "fotografías auténticas y autorizadas de clientas de body shaper system™.",
   before: "antes",
   after: "después",
