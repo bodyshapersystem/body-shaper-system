@@ -512,18 +512,18 @@ export default function ProposalExperience({ view, checkoutState }: Props) {
               03 — {t.sec.results}
             </p>
             {view.systemNote ? (
-              <div className="pp-note" data-reveal>
+              <div className="pp-sysnote" data-reveal>
                 <h2 id="pp-founder-title" className="pp-h2 pp-h2-sm">
                   {view.systemNote.title}
                 </h2>
                 {view.systemNote.text.split(/\n+/).map((para, i) => (
                   <p key={i} className="pp-lead">{para}</p>
                 ))}
-                <div className="pp-note-links">
-                  <a href="https://www.bodyshapersystem.com" target="_blank" rel="noopener noreferrer" className="pp-note-link">
+                <div className="pp-sysnote-links">
+                  <a href="https://www.bodyshapersystem.com" target="_blank" rel="noopener noreferrer" className="pp-sysnote-link">
                     <small>{es ? "sitio web" : "website"}</small>bodyshapersystem.com
                   </a>
-                  <a href="https://www.instagram.com/bodyshapersystem/" target="_blank" rel="noopener noreferrer" className="pp-note-link">
+                  <a href="https://www.instagram.com/bodyshapersystem/" target="_blank" rel="noopener noreferrer" className="pp-sysnote-link">
                     <small>instagram</small>@bodyshapersystem
                   </a>
                 </div>

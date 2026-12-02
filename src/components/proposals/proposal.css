@@ -434,9 +434,9 @@
 .pp-split-line { font-size: 12px !important; margin: -6px 0 14px !important; color: #6b3a35 !important; }
 
 /* per-proposal "why this system" note (replaces the founder block) */
-.pp-note { max-width: 760px; padding: clamp(28px, 6vw, 48px); border: 1px solid rgba(200, 161, 90, 0.45); border-radius: 22px; background: rgba(244, 241, 237, 0.55); backdrop-filter: blur(4px); }
-.pp-note .pp-lead + .pp-lead { margin-top: 14px; }
-.pp-note-links { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 28px; }
-.pp-note-link { display: flex; flex-direction: column; gap: 4px; padding: 14px 22px; border: 1px solid rgba(110, 91, 77, 0.35); border-radius: 999px; text-decoration: none; color: inherit; font-size: 15px; letter-spacing: 0.04em; transition: border-color .2s, background .2s; }
-.pp-note-link small { font-size: 10.5px; letter-spacing: 0.22em; text-transform: uppercase; opacity: 0.7; }
-.pp-note-link:hover { border-color: #C8A15A; background: rgba(255, 255, 255, 0.35); }
+.pp-sysnote { max-width: 760px; padding: clamp(28px, 6vw, 48px); border: 1px solid rgba(200, 161, 90, 0.45); border-radius: 22px; background: rgba(244, 241, 237, 0.55); backdrop-filter: blur(4px); }
+.pp-sysnote .pp-lead + .pp-lead { margin-top: 14px; }
+.pp-sysnote-links { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 28px; }
+.pp-sysnote-link { display: flex; flex-direction: column; gap: 4px; padding: 14px 22px; border: 1px solid rgba(110, 91, 77, 0.35); border-radius: 999px; text-decoration: none; color: inherit; font-size: 15px; letter-spacing: 0.04em; transition: border-color .2s, background .2s; }
+.pp-sysnote-link small { font-size: 10.5px; letter-spacing: 0.22em; text-transform: uppercase; opacity: 0.7; }
+.pp-sysnote-link:hover { border-color: #C8A15A; background: rgba(255, 255, 255, 0.35); }
