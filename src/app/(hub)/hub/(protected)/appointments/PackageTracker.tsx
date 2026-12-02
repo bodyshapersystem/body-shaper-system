@@ -155,6 +155,7 @@ export default function PackageTracker({
                   aria-label="Area"
                 >
                   <option value="">all areas</option>
+                  {zonesFor(it.name).some((z) => z.key.startsWith("legs-")) && <option value="legs">legs (front + back)</option>}
                   {zonesFor(it.name).map((z) => (
                     <option key={z.key} value={z.key}>
                       {zoneShort(it.name, z.key)}
