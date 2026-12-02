@@ -23,8 +23,8 @@ export default function PackageTracker({
 }) {
   const [editing, setEditing] = useState(!data.pkg);
   const [since, setSince] = useState(data.pkg?.since ?? new Date().toISOString().slice(0, 10));
-  const [items, setItems] = useState<{ name: string; total: string; zone: string }[]>(
-    data.pkg?.items.map((i) => ({ name: i.name, total: String(i.total), zone: i.zone ?? "" })) ?? [{ name: technologyOptions[0], total: "", zone: "" }]
+  const [items, setItems] = useState<{ name: string; total: string; zone: string; courtesy?: boolean }[]>(
+    data.pkg?.items.map((i) => ({ name: i.name, total: String(i.total), zone: i.zone ?? "", courtesy: i.courtesy })) ?? [{ name: technologyOptions[0], total: "", zone: "" }]
   );
   const [label, setLabel] = useState(data.pkg?.label ?? "");
   const [adding, setAdding] = useState(false);
@@ -39,7 +39,7 @@ export default function PackageTracker({
     startTransition(async () => {
       const r = await updatePackageTechnologies(data.assessmentId, {
         since,
-        items: items.map((i) => ({ name: i.name, total: Number(i.total), zone: i.zone || null })),
+        items: items.map((i) => ({ name: i.name, total: Number(i.total), zone: i.zone || null, ...(i.courtesy ? { courtesy: true } : {}) })),
         label,
       });
       if ("error" in r && r.error) return setError(r.error);
@@ -173,6 +173,14 @@ export default function PackageTracker({
                 onChange={(e) => setItems((p) => p.map((x, i) => (i === idx ? { ...x, total: e.target.value } : x)))}
                 aria-label="Sessions in package"
               />
+              <label className="pkt-since" style={{ flexDirection: "row", alignItems: "center", gap: 6, margin: 0 }}>
+                <input
+                  type="checkbox"
+                  checked={!!it.courtesy}
+                  onChange={(e) => setItems((p) => p.map((x, i) => (i === idx ? { ...x, courtesy: e.target.checked } : x)))}
+                />
+                courtesy
+              </label>
               <button type="button" className="pkt-link" onClick={() => setItems((p) => p.filter((_, i) => i !== idx))} aria-label="Remove">
                 ×
               </button>

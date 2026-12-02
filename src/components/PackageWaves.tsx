@@ -14,6 +14,7 @@ import { zonesFor, zoneShort } from "@/lib/tech-zones";
 export type WaveRow = {
   name: string;
   zone?: string | null;
+  courtesy?: boolean;
   total: number;
   done: number;
   scheduled: number;
@@ -62,7 +63,7 @@ export default function PackageWaves({ rows, title, subtitle, compact = false, t
       )}
       <div className="pw-grid">
         {rows.map((r, idx) => (
-          <TechCard key={r.name + (r.zone ?? "")} row={r} path={path} delay={idx * 140} timeZone={timeZone} />
+          <TechCard key={r.name + (r.zone ?? "") + (r.courtesy ? "-gift" : "")} row={r} path={path} delay={idx * 140} timeZone={timeZone} />
         ))}
       </div>
     </section>
@@ -84,7 +85,7 @@ function TechCard({ row, path, delay, timeZone }: { row: WaveRow; path: string; 
   const nextBooked = row.sessions.find((s) => s.state === "booked");
   const focus = picked != null ? row.sessions[picked - 1] : nextBooked ?? null;
   const pct = Math.round((row.done / row.total) * 100);
-  const clipId = `pw-clip-${key}${row.zone ? `-${row.zone}` : ""}`;
+  const clipId = `pw-clip-${key}${row.zone ? `-${row.zone}` : ""}${row.courtesy ? "-gift" : ""}`;
 
   const zoneTxt = focus?.zone ? zoneShort(row.name, focus.zone) : null;
   const label = focus ? [fmt(focus.at, timeZone), zoneTxt].filter(Boolean).join(" · ") || null : null;
@@ -108,7 +109,7 @@ function TechCard({ row, path, delay, timeZone }: { row: WaveRow; path: string; 
         <div className="pw-name">
           <p>
             {row.name.replace(/™|®/g, "")}<sup>™</sup>
-            {row.zone && <small className="pw-zone-tag"> · {zoneShort(row.name, row.zone)}</small>}
+            {row.zone && <small className="pw-zone-tag"> · {zoneShort(row.name, row.zone)}{row.courtesy ? " · courtesy" : ""}</small>}
           </p>
           <span>{row.complete ? "complete" : row.scheduled > 0 ? `${row.scheduled} booked` : `${pct}% done`}</span>
         </div>

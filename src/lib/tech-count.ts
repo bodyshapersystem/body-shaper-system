@@ -58,7 +58,7 @@ export type PackageTechnologies = {
   /** yyyy-mm-dd — appointments before this belong to an earlier package. */
   since: string;
   /** `zone` (optional) splits one technology by area, e.g. Exilis legs-front 4 + legs-back 4. */
-  items: { name: string; total: number; zone?: string | null }[];
+  items: { name: string; total: number; zone?: string | null; courtesy?: boolean }[];
   /** Optional name shown on the tracker (e.g. "Exilis Sculpt · 4 sessions"); falls back to the system. */
   label?: string | null;
 };
@@ -67,6 +67,8 @@ export type PackageTrackerRow = {
   name: string;
   /** Set when this row counts one treatment area only. */
   zone?: string | null;
+  /** Gift sessions (not paid) — shown as "courtesy". */
+  courtesy?: boolean;
   total: number;
   done: number;
   scheduled: number;
@@ -84,8 +86,13 @@ export function parsePackageTechnologies(raw: unknown): PackageTechnologies | nu
   const r = raw as { since?: unknown; items?: unknown; label?: unknown };
   if (typeof r.since !== "string" || !Array.isArray(r.items)) return null;
   const items = r.items
-    .filter((i): i is { name: string; total: number; zone?: unknown } => !!i && typeof i.name === "string" && typeof i.total === "number" && i.total > 0)
-    .map((i) => ({ name: i.name, total: Math.floor(i.total), ...(typeof i.zone === "string" && i.zone ? { zone: i.zone } : {}) }));
+    .filter((i): i is { name: string; total: number; zone?: unknown; courtesy?: unknown } => !!i && typeof i.name === "string" && typeof i.total === "number" && i.total > 0)
+    .map((i) => ({
+      name: i.name,
+      total: Math.floor(i.total),
+      ...(typeof i.zone === "string" && i.zone ? { zone: i.zone } : {}),
+      ...(i.courtesy === true ? { courtesy: true } : {}),
+    }));
   const label = typeof r.label === "string" && r.label.trim() ? r.label.trim() : null;
   return { since: r.since, items, ...(label ? { label } : {}) };
 }
@@ -102,9 +109,9 @@ export function computePackageTracker(
   const since = new Date(pkg.since + "T00:00:00").getTime();
   const inPackage = appointments.filter((a) => new Date(a.startsAt).getTime() >= since);
 
-  return pkg.items.map(({ name, total, zone }) => {
+  return pkg.items.map(({ name, total, zone, courtesy }) => {
     const key = techKey(name);
-    if (zone) return zoneRow(name, total, zone, inPackage, now);
+    if (zone) return { ...zoneRow(name, total, zone, inPackage, now, !!courtesy), ...(courtesy ? { courtesy: true } : {}) };
     let done = 0;
     let scheduled = 0;
     const doneAt = new Map<number, string>();
@@ -158,7 +165,8 @@ function zoneRow(
   total: number,
   zone: string,
   appointments: { startsAt: Date | string; status: string; technologies: unknown }[],
-  now: Date
+  now: Date,
+  courtesyLine = false
 ): PackageTrackerRow {
   const key = techKey(name);
   const done: { at: string }[] = [];
@@ -167,7 +175,8 @@ function zoneRow(
     if (!Array.isArray(a.technologies)) continue;
     const at = new Date(a.startsAt).toISOString();
     for (const t of a.technologies as TechEntry[]) {
-      if (!t?.name || techKey(t.name) !== key || t.zone !== zone || t.courtesy) continue;
+      // A paid line skips gift entries; a courtesy line counts them.
+      if (!t?.name || techKey(t.name) !== key || t.zone !== zone || (!!t.courtesy && !courtesyLine)) continue;
       if (a.status === "COMPLETED") done.push({ at });
       else if (a.status === "SCHEDULED" && new Date(a.startsAt).getTime() >= now.getTime()) upcoming.push({ at });
     }
