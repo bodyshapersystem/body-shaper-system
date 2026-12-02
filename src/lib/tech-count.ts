@@ -176,7 +176,9 @@ function zoneRow(
     const at = new Date(a.startsAt).toISOString();
     for (const t of a.technologies as TechEntry[]) {
       // A paid line skips gift entries; a courtesy line counts them.
-      if (!t?.name || techKey(t.name) !== key || t.zone !== zone || (!!t.courtesy && !courtesyLine)) continue;
+      // "legs" groups every legs area (front + back) for packages sold as "legs".
+      const zoneMatch = t.zone === zone || (zone === "legs" && typeof t.zone === "string" && t.zone.startsWith("legs-"));
+      if (!t?.name || techKey(t.name) !== key || !zoneMatch || (!!t.courtesy && !courtesyLine)) continue;
       if (a.status === "COMPLETED") done.push({ at });
       else if (a.status === "SCHEDULED" && new Date(a.startsAt).getTime() >= now.getTime()) upcoming.push({ at });
     }
