@@ -25,6 +25,10 @@ export default function PackageTracker({
   const [items, setItems] = useState<{ name: string; total: string }[]>(
     data.pkg?.items.map((i) => ({ name: i.name, total: String(i.total) })) ?? [{ name: technologyOptions[0], total: "" }]
   );
+  const [label, setLabel] = useState(data.pkg?.label ?? "");
+  const [adding, setAdding] = useState(false);
+  const [addName, setAddName] = useState(data.pkg?.items[0]?.name ?? technologyOptions[0]);
+  const [addCount, setAddCount] = useState("1");
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
 
@@ -34,9 +38,28 @@ export default function PackageTracker({
       const r = await updatePackageTechnologies(data.assessmentId, {
         since,
         items: items.map((i) => ({ name: i.name, total: Number(i.total) })),
+        label,
       });
       if ("error" in r && r.error) return setError(r.error);
       setEditing(false);
+      onSaved();
+    });
+  }
+
+  /** Quick "add more sessions": raises a technology's total, or adds it to the package. */
+  function addSessions() {
+    const n = Math.floor(Number(addCount));
+    if (!data.pkg || !(n > 0)) return setError("Enter how many sessions to add.");
+    setError("");
+    const exists = data.pkg.items.some((i) => i.name === addName);
+    const next = exists
+      ? data.pkg.items.map((i) => (i.name === addName ? { ...i, total: i.total + n } : i))
+      : [...data.pkg.items, { name: addName, total: n }];
+    startTransition(async () => {
+      const r = await updatePackageTechnologies(data.assessmentId, { since: data.pkg!.since, items: next, label: data.pkg!.label ?? null });
+      if ("error" in r && r.error) return setError(r.error);
+      setAdding(false);
+      setAddCount("1");
       onSaved();
     });
   }
@@ -48,7 +71,7 @@ export default function PackageTracker({
       <div className="pkt-head">
         <div>
           <p className="pkt-eyebrow">package tracker · hub only</p>
-          <h4 className="pkt-title">{data.system ?? "current package"}</h4>
+          <h4 className="pkt-title">{data.pkg?.label ?? data.system ?? "current package"}</h4>
         </div>
         {!editing && (
           <button type="button" className="pkt-link" onClick={() => setEditing(true)}>
@@ -64,6 +87,42 @@ export default function PackageTracker({
             {totalLeft === 0 ? "package complete" : `${totalLeft} treatment${totalLeft === 1 ? "" : "s"} left`} · since{" "}
             {new Date(data.pkg.since + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })}
           </p>
+          {!adding ? (
+            <button type="button" className="pkt-link" style={{ marginTop: 10 }} onClick={() => setAdding(true)}>
+              + add sessions
+            </button>
+          ) : (
+            <div className="pkt-edit" style={{ marginTop: 12 }}>
+              <div className="pkt-edit-row">
+                <select className="sched-select" value={addName} onChange={(e) => setAddName(e.target.value)} aria-label="Technology">
+                  {[...new Set([...data.pkg.items.map((i) => i.name), ...technologyOptions])].map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  min={1}
+                  inputMode="numeric"
+                  className="sched-inline-input"
+                  style={{ width: 60, textAlign: "center" }}
+                  value={addCount}
+                  onChange={(e) => setAddCount(e.target.value)}
+                  aria-label="Sessions to add"
+                />
+              </div>
+              {error && <p className="sched-error">{error}</p>}
+              <div style={{ display: "flex", gap: 10 }}>
+                <button type="button" className="sched-cta" onClick={addSessions} disabled={isPending}>
+                  {isPending ? "Saving…" : "Add to package"}
+                </button>
+                <button type="button" className="sched-secondary-btn" onClick={() => { setAdding(false); setError(""); }}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
         </>
       )}
 
@@ -105,6 +164,10 @@ export default function PackageTracker({
           >
             + add technology
           </button>
+          <label className="pkt-since">
+            package name (optional)
+            <input type="text" className="sched-select" value={label} placeholder={data.system ?? "e.g. Exilis Sculpt · 4 sessions"} onChange={(e) => setLabel(e.target.value)} maxLength={80} />
+          </label>
           <label className="pkt-since">
             package started
             <input type="date" className="sched-select" value={since} onChange={(e) => setSince(e.target.value)} />

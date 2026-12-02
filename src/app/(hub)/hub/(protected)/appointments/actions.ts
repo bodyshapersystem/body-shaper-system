@@ -455,9 +455,10 @@ export async function updatePackageTechnologies(assessmentId: string, pkg: Packa
     .map((i) => ({ name: i.name.trim(), total: Math.floor(Number(i.total)) }))
     .filter((i) => i.name && i.total > 0);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(pkg.since)) return { error: "Choose the package start date." };
+  const label = typeof pkg.label === "string" && pkg.label.trim() ? pkg.label.trim().slice(0, 80) : null;
   const assessment = await prisma.blueprintAssessment.update({
     where: { id: assessmentId },
-    data: { packageTechnologies: items.length > 0 ? { since: pkg.since, items } : Prisma.DbNull },
+    data: { packageTechnologies: items.length > 0 ? { since: pkg.since, items, ...(label ? { label } : {}) } : Prisma.DbNull },
     select: { clientId: true },
   });
   if (assessment.clientId) revalidatePath(`/hub/clients/${assessment.clientId}`);

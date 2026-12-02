@@ -58,6 +58,8 @@ export type PackageTechnologies = {
   /** yyyy-mm-dd — appointments before this belong to an earlier package. */
   since: string;
   items: { name: string; total: number }[];
+  /** Optional name shown on the tracker (e.g. "Exilis Sculpt · 4 sessions"); falls back to the system. */
+  label?: string | null;
 };
 
 export type PackageTrackerRow = {
@@ -76,12 +78,13 @@ export type PackageTrackerRow = {
 
 export function parsePackageTechnologies(raw: unknown): PackageTechnologies | null {
   if (!raw || typeof raw !== "object") return null;
-  const r = raw as { since?: unknown; items?: unknown };
+  const r = raw as { since?: unknown; items?: unknown; label?: unknown };
   if (typeof r.since !== "string" || !Array.isArray(r.items)) return null;
   const items = r.items
     .filter((i): i is { name: string; total: number } => !!i && typeof i.name === "string" && typeof i.total === "number" && i.total > 0)
     .map((i) => ({ name: i.name, total: Math.floor(i.total) }));
-  return { since: r.since, items };
+  const label = typeof r.label === "string" && r.label.trim() ? r.label.trim() : null;
+  return { since: r.since, items, ...(label ? { label } : {}) };
 }
 
 /**

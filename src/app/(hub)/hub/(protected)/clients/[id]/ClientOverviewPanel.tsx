@@ -101,7 +101,7 @@ export default function ClientOverviewPanel({
 
       {/* ---------- package ---------- */}
       {rows.length > 0 ? (
-        <PackageWaves rows={rows} timeZone={timezone} title={`her system${overview.system ? ` · ${overview.system}` : ""}`} />
+        <PackageWaves rows={rows} timeZone={timezone} title={`her system${pkg?.label ?? overview.system ? ` · ${pkg?.label ?? overview.system}` : ""}`} />
       ) : (
         <div className="cov-card cov-card-hint">
           <p className="cov-label">her system</p>
