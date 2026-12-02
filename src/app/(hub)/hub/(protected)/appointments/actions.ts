@@ -452,7 +452,7 @@ export async function updatePackageTechnologies(assessmentId: string, pkg: Packa
     return { error: "You don't have permission to edit packages." };
   }
   const items = pkg.items
-    .map((i) => ({ name: i.name.trim(), total: Math.floor(Number(i.total)) }))
+    .map((i) => ({ name: i.name.trim(), total: Math.floor(Number(i.total)), ...(i.zone ? { zone: String(i.zone) } : {}) }))
     .filter((i) => i.name && i.total > 0);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(pkg.since)) return { error: "Choose the package start date." };
   const label = typeof pkg.label === "string" && pkg.label.trim() ? pkg.label.trim().slice(0, 80) : null;

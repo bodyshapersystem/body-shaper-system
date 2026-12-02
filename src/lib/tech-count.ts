@@ -57,13 +57,16 @@ export function suggestNextTechNumbers(
 export type PackageTechnologies = {
   /** yyyy-mm-dd — appointments before this belong to an earlier package. */
   since: string;
-  items: { name: string; total: number }[];
+  /** `zone` (optional) splits one technology by area, e.g. Exilis legs-front 4 + legs-back 4. */
+  items: { name: string; total: number; zone?: string | null }[];
   /** Optional name shown on the tracker (e.g. "Exilis Sculpt · 4 sessions"); falls back to the system. */
   label?: string | null;
 };
 
 export type PackageTrackerRow = {
   name: string;
+  /** Set when this row counts one treatment area only. */
+  zone?: string | null;
   total: number;
   done: number;
   scheduled: number;
@@ -81,8 +84,8 @@ export function parsePackageTechnologies(raw: unknown): PackageTechnologies | nu
   const r = raw as { since?: unknown; items?: unknown; label?: unknown };
   if (typeof r.since !== "string" || !Array.isArray(r.items)) return null;
   const items = r.items
-    .filter((i): i is { name: string; total: number } => !!i && typeof i.name === "string" && typeof i.total === "number" && i.total > 0)
-    .map((i) => ({ name: i.name, total: Math.floor(i.total) }));
+    .filter((i): i is { name: string; total: number; zone?: unknown } => !!i && typeof i.name === "string" && typeof i.total === "number" && i.total > 0)
+    .map((i) => ({ name: i.name, total: Math.floor(i.total), ...(typeof i.zone === "string" && i.zone ? { zone: i.zone } : {}) }));
   const label = typeof r.label === "string" && r.label.trim() ? r.label.trim() : null;
   return { since: r.since, items, ...(label ? { label } : {}) };
 }
@@ -99,8 +102,9 @@ export function computePackageTracker(
   const since = new Date(pkg.since + "T00:00:00").getTime();
   const inPackage = appointments.filter((a) => new Date(a.startsAt).getTime() >= since);
 
-  return pkg.items.map(({ name, total }) => {
+  return pkg.items.map(({ name, total, zone }) => {
     const key = techKey(name);
+    if (zone) return zoneRow(name, total, zone, inPackage, now);
     let done = 0;
     let scheduled = 0;
     const doneAt = new Map<number, string>();
@@ -142,4 +146,40 @@ export function computePackageTracker(
     });
     return { name, total, done, scheduled, toBook, complete: done >= total, sessions, zones };
   });
+}
+
+/**
+ * A package line for one area of a technology (e.g. Exilis · legs front).
+ * The # on appointments runs across the whole technology, so here each
+ * matching entry is counted in date order instead: 1st front session = 1, …
+ */
+function zoneRow(
+  name: string,
+  total: number,
+  zone: string,
+  appointments: { startsAt: Date | string; status: string; technologies: unknown }[],
+  now: Date
+): PackageTrackerRow {
+  const key = techKey(name);
+  const done: { at: string }[] = [];
+  const upcoming: { at: string }[] = [];
+  for (const a of appointments) {
+    if (!Array.isArray(a.technologies)) continue;
+    const at = new Date(a.startsAt).toISOString();
+    for (const t of a.technologies as TechEntry[]) {
+      if (!t?.name || techKey(t.name) !== key || t.zone !== zone || t.courtesy) continue;
+      if (a.status === "COMPLETED") done.push({ at });
+      else if (a.status === "SCHEDULED" && new Date(a.startsAt).getTime() >= now.getTime()) upcoming.push({ at });
+    }
+  }
+  done.sort((x, y) => x.at.localeCompare(y.at));
+  upcoming.sort((x, y) => x.at.localeCompare(y.at));
+  const d = Math.min(done.length, total);
+  const sessions: PackageTrackerRow["sessions"] = Array.from({ length: total }, (_, i) => {
+    if (i < d) return { n: i + 1, state: "done" as const, at: done[i].at, zone };
+    const u = upcoming[i - d];
+    return u ? { n: i + 1, state: "booked" as const, at: u.at, zone } : { n: i + 1, state: "open" as const, at: null, zone: null };
+  });
+  const scheduled = Math.min(upcoming.length, total - d);
+  return { name, zone, total, done: d, scheduled, toBook: Math.max(total - d - scheduled, 0), complete: d >= total, sessions, zones: { [zone]: d } };
 }

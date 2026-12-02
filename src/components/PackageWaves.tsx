@@ -13,6 +13,7 @@ import { zonesFor, zoneShort } from "@/lib/tech-zones";
 
 export type WaveRow = {
   name: string;
+  zone?: string | null;
   total: number;
   done: number;
   scheduled: number;
@@ -61,7 +62,7 @@ export default function PackageWaves({ rows, title, subtitle, compact = false, t
       )}
       <div className="pw-grid">
         {rows.map((r, idx) => (
-          <TechCard key={r.name} row={r} path={path} delay={idx * 140} timeZone={timeZone} />
+          <TechCard key={r.name + (r.zone ?? "")} row={r} path={path} delay={idx * 140} timeZone={timeZone} />
         ))}
       </div>
     </section>
@@ -83,11 +84,11 @@ function TechCard({ row, path, delay, timeZone }: { row: WaveRow; path: string; 
   const nextBooked = row.sessions.find((s) => s.state === "booked");
   const focus = picked != null ? row.sessions[picked - 1] : nextBooked ?? null;
   const pct = Math.round((row.done / row.total) * 100);
-  const clipId = `pw-clip-${key}`;
+  const clipId = `pw-clip-${key}${row.zone ? `-${row.zone}` : ""}`;
 
   const zoneTxt = focus?.zone ? zoneShort(row.name, focus.zone) : null;
   const label = focus ? [fmt(focus.at, timeZone), zoneTxt].filter(Boolean).join(" · ") || null : null;
-  const zoneCounts = zonesFor(row.name)
+  const zoneCounts = row.zone ? [] : zonesFor(row.name)
     .map((z) => ({ ...z, count: row.zones?.[z.key] ?? 0 }))
     .filter((z) => z.count > 0);
   const caption = (() => {
@@ -105,7 +106,10 @@ function TechCard({ row, path, delay, timeZone }: { row: WaveRow; path: string; 
       <div className="pw-card-top">
         {thumb ? <img src={thumb} alt="" className="pw-thumb" /> : <span className="pw-thumb pw-thumb-empty" />}
         <div className="pw-name">
-          <p>{row.name.replace(/™|®/g, "")}<sup>™</sup></p>
+          <p>
+            {row.name.replace(/™|®/g, "")}<sup>™</sup>
+            {row.zone && <small className="pw-zone-tag"> · {zoneShort(row.name, row.zone)}</small>}
+          </p>
           <span>{row.complete ? "complete" : row.scheduled > 0 ? `${row.scheduled} booked` : `${pct}% done`}</span>
         </div>
         <div className="pw-count">

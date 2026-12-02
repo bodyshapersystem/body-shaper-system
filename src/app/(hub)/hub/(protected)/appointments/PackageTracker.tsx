@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { updatePackageTechnologies } from "./actions";
 import type { PackageTechnologies, PackageTrackerRow } from "@/lib/tech-count";
 import PackageWaves from "@/components/PackageWaves";
+import { zonesFor, zoneShort } from "@/lib/tech-zones";
 
 /**
  * Hub-only package tracker shown in the scheduler under the client
@@ -22,12 +23,13 @@ export default function PackageTracker({
 }) {
   const [editing, setEditing] = useState(!data.pkg);
   const [since, setSince] = useState(data.pkg?.since ?? new Date().toISOString().slice(0, 10));
-  const [items, setItems] = useState<{ name: string; total: string }[]>(
-    data.pkg?.items.map((i) => ({ name: i.name, total: String(i.total) })) ?? [{ name: technologyOptions[0], total: "" }]
+  const [items, setItems] = useState<{ name: string; total: string; zone: string }[]>(
+    data.pkg?.items.map((i) => ({ name: i.name, total: String(i.total), zone: i.zone ?? "" })) ?? [{ name: technologyOptions[0], total: "", zone: "" }]
   );
   const [label, setLabel] = useState(data.pkg?.label ?? "");
   const [adding, setAdding] = useState(false);
-  const [addName, setAddName] = useState(data.pkg?.items[0]?.name ?? technologyOptions[0]);
+  // "name|zone" — a package line, or a technology not in the package yet
+  const [addName, setAddName] = useState(data.pkg?.items[0] ? `${data.pkg.items[0].name}|${data.pkg.items[0].zone ?? ""}` : `${technologyOptions[0]}|`);
   const [addCount, setAddCount] = useState("1");
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -37,7 +39,7 @@ export default function PackageTracker({
     startTransition(async () => {
       const r = await updatePackageTechnologies(data.assessmentId, {
         since,
-        items: items.map((i) => ({ name: i.name, total: Number(i.total) })),
+        items: items.map((i) => ({ name: i.name, total: Number(i.total), zone: i.zone || null })),
         label,
       });
       if ("error" in r && r.error) return setError(r.error);
@@ -51,10 +53,11 @@ export default function PackageTracker({
     const n = Math.floor(Number(addCount));
     if (!data.pkg || !(n > 0)) return setError("Enter how many sessions to add.");
     setError("");
-    const exists = data.pkg.items.some((i) => i.name === addName);
-    const next = exists
-      ? data.pkg.items.map((i) => (i.name === addName ? { ...i, total: i.total + n } : i))
-      : [...data.pkg.items, { name: addName, total: n }];
+    const [name, zone] = addName.split("|");
+    const same = (i: { name: string; zone?: string | null }) => i.name === name && (i.zone ?? "") === zone;
+    const next = data.pkg.items.some(same)
+      ? data.pkg.items.map((i) => (same(i) ? { ...i, total: i.total + n } : i))
+      : [...data.pkg.items, { name, total: n, zone: zone || null }];
     startTransition(async () => {
       const r = await updatePackageTechnologies(data.assessmentId, { since: data.pkg!.since, items: next, label: data.pkg!.label ?? null });
       if ("error" in r && r.error) return setError(r.error);
@@ -95,9 +98,12 @@ export default function PackageTracker({
             <div className="pkt-edit" style={{ marginTop: 12 }}>
               <div className="pkt-edit-row">
                 <select className="sched-select" value={addName} onChange={(e) => setAddName(e.target.value)} aria-label="Technology">
-                  {[...new Set([...data.pkg.items.map((i) => i.name), ...technologyOptions])].map((n) => (
-                    <option key={n} value={n}>
-                      {n}
+                  {[
+                    ...data.pkg.items.map((i) => ({ v: `${i.name}|${i.zone ?? ""}`, l: `${i.name}${i.zone ? ` · ${zoneShort(i.name, i.zone)}` : ""}` })),
+                    ...technologyOptions.filter((n) => !data.pkg!.items.some((i) => i.name === n)).map((n) => ({ v: `${n}|`, l: n })),
+                  ].map((o) => (
+                    <option key={o.v} value={o.v}>
+                      {o.l}
                     </option>
                   ))}
                 </select>
@@ -141,6 +147,21 @@ export default function PackageTracker({
                   </option>
                 ))}
               </select>
+              {zonesFor(it.name).length > 0 && (
+                <select
+                  className="sched-select"
+                  value={it.zone}
+                  onChange={(e) => setItems((p) => p.map((x, i) => (i === idx ? { ...x, zone: e.target.value } : x)))}
+                  aria-label="Area"
+                >
+                  <option value="">all areas</option>
+                  {zonesFor(it.name).map((z) => (
+                    <option key={z.key} value={z.key}>
+                      {zoneShort(it.name, z.key)}
+                    </option>
+                  ))}
+                </select>
+              )}
               <input
                 type="number"
                 min={1}
@@ -160,7 +181,7 @@ export default function PackageTracker({
           <button
             type="button"
             className="pkt-link"
-            onClick={() => setItems((p) => [...p, { name: technologyOptions.find((n) => !p.some((x) => x.name === n)) ?? technologyOptions[0], total: "" }])}
+            onClick={() => setItems((p) => [...p, { name: technologyOptions.find((n) => !p.some((x) => x.name === n)) ?? technologyOptions[0], total: "", zone: "" }])}
           >
             + add technology
           </button>
