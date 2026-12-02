@@ -1487,6 +1487,7 @@ model ProposalCheckout {
   creditFromCheckoutId  String?        @unique
   // Shaper Society collab/ambassador discount taken off this checkout (installment 1 only).
   societyDiscountCents  Int            @default(0)
+  cardFeeCents          Int            @default(0) // card processing fee charged on top (not part of the program price)
   programKey            String
   programName           String
   paymentMode           String // full | split

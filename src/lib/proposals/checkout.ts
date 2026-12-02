@@ -6,7 +6,7 @@ import { getStripeClient, isStripeConfigured } from "@/lib/stripe";
 import { findOrCreateClientFromCheckout, convertExistingLeadForPayment } from "@/lib/checkout-client";
 import { sendPaymentConfirmationEmail, sendAssessmentReservedEmails } from "@/lib/email/service";
 import { createNotification } from "@/lib/notifications";
-import { applyCredit, bonusApplies, displayName, formatDay, money, normalizePrograms, priceProgram, secondChargeOptions, type PaymentMode } from "./types";
+import { applyCredit, bonusApplies, cardFeeCents, CARD_FEE_LABEL, displayName, formatDay, money, normalizePrograms, priceProgram, secondChargeOptions, type PaymentMode } from "./types";
 import { availableAssessmentCredit, getProposalSettings, logProposalEvent } from "./server";
 import { advanceLeadStatus, attachLeadProposalsToClient } from "./lead";
 
@@ -88,6 +88,10 @@ export async function createProposalCheckout(args: CreateArgs): Promise<{ url: s
   const autoSecond = args.mode === "split" && args.installment === 1 ? validSecondChargeDate(args.secondChargeDate) : null;
   if (args.mode === "split" && args.installment === 1 && !autoSecond) return { error: "Please choose the day for your second payment.", status: 400 };
 
+  // Card processing fee on top of the program amount. The program price and Hub records stay
+  // the base amount; the automatic 2nd installment carries its own fee (consented at checkout).
+  const feeCents = cardFeeCents(amountCents);
+  const secondFee = cardFeeCents(secondAfterCredit);
   const gift = bonusApplies(program, args.mode) && program.bonus?.label ? ` · Complimentary gift: ${program.bonus.label}` : "";
   const creditNote =
     (creditCents ? ` · Assessment credit applied: ${money(creditCents, { cents: true })}` : "") +
@@ -114,13 +118,28 @@ export async function createProposalCheckout(args: CreateArgs): Promise<{ url: s
             name: `${displayName(program.name)} — ${label}`,
             description:
               args.mode === "split"
-                ? (SPLIT_SCHEDULE_TEXT(amountCents, secondAfterCredit, autoSecond) + creditNote + gift).slice(0, 480)
+                ? (SPLIT_SCHEDULE_TEXT(amountCents + feeCents, secondAfterCredit + secondFee, autoSecond) + creditNote + gift).slice(0, 480)
                 : `Body Shaper System™ personalized program · ${programSessionsText(program)}${creditNote}${gift}`.slice(0, 480),
           },
         },
       },
+      ...(feeCents > 0
+        ? [
+            {
+              quantity: 1,
+              price_data: {
+                currency: "usd",
+                unit_amount: feeCents,
+                product_data: {
+                  name: `Card processing fee (${CARD_FEE_LABEL})`,
+                  description: "Added to card payments. No fee when paying by Zelle.",
+                },
+              },
+            },
+          ]
+        : []),
     ],
-    ...(args.mode === "split" && args.installment === 1 ? { custom_text: { submit: { message: SPLIT_SCHEDULE_TEXT(amountCents, secondAfterCredit, autoSecond) } } } : {}),
+    ...(args.mode === "split" && args.installment === 1 ? { custom_text: { submit: { message: SPLIT_SCHEDULE_TEXT(amountCents + feeCents, secondAfterCredit + secondFee, autoSecond) } } } : {}),
     // No subscription. Only a split plan's 1st installment saves the card (in Stripe)
     // so the single 2nd installment can be charged automatically on the chosen day.
     payment_intent_data: {
@@ -135,6 +154,7 @@ export async function createProposalCheckout(args: CreateArgs): Promise<{ url: s
       paymentMode: args.mode,
       installmentNumber: String(args.installment),
       amountCents: String(amountCents),
+      cardFeeCents: String(feeCents),
       ...(creditCents ? { creditCents: String(creditCents) } : {}),
       ...(proposal.leadId ? { leadId: proposal.leadId } : {}),
       ...(autoSecond ? { secondChargeDate: autoSecond } : {}),
@@ -157,6 +177,7 @@ export async function createProposalCheckout(args: CreateArgs): Promise<{ url: s
       programTotalCents,
       creditCents,
       societyDiscountCents,
+      cardFeeCents: feeCents,
       secondChargeDate: autoSecond ? new Date(`${autoSecond}T14:00:00Z`) : null,
     },
   });
@@ -407,9 +428,9 @@ export async function handleProposalCheckoutCompleted(session: Stripe.Checkout.S
   }
   if (row.status === "PAID" && row.kind !== "assessment") return { ok: true, alreadyProcessed: true };
   if (session.payment_status !== "paid") return { ok: true, note: `payment_status ${session.payment_status}` };
-  if ((session.amount_total ?? -1) !== row.amountCents) {
-    console.error("[stripe-webhook] client_proposal amount mismatch", session.id, session.amount_total, row.amountCents);
-    await logProposalEvent(row.proposalId, "amount_mismatch", { sessionId: session.id, charged: session.amount_total, expected: row.amountCents });
+  if ((session.amount_total ?? -1) !== row.amountCents + row.cardFeeCents) {
+    console.error("[stripe-webhook] client_proposal amount mismatch", session.id, session.amount_total, row.amountCents + row.cardFeeCents);
+    await logProposalEvent(row.proposalId, "amount_mismatch", { sessionId: session.id, charged: session.amount_total, expected: row.amountCents + row.cardFeeCents });
     return { ok: true, note: "amount mismatch — not recorded as paid" };
   }
   if (row.kind === "assessment") return handleAssessmentPaid(session, row.id, systemUserId);
@@ -622,17 +643,19 @@ export async function chargeDueInstallments(now = new Date()) {
       continue;
     }
     const amount = first.programTotalCents - first.amountCents - first.creditCents;
+    // Only plans whose 1st installment carried the card fee were told the 2nd one would too.
+    const fee = first.cardFeeCents > 0 ? cardFeeCents(amount) : 0;
     try {
       const pi = await getStripeClient().paymentIntents.create(
         {
-          amount,
+          amount: amount + fee,
           currency: "usd",
           customer: first.stripeCustomerId,
           payment_method: first.stripePaymentMethodId,
           off_session: true,
           confirm: true,
           description: `Client proposal — ${displayName(first.programName)} — Installment 2 of 2 (automatic)`,
-          metadata: { flowType: "client_proposal_auto", proposalId, paymentId: pay.id },
+          metadata: { flowType: "client_proposal_auto", proposalId, paymentId: pay.id, cardFeeCents: String(fee) },
         },
         { idempotencyKey: `proposal-${proposalId}-inst2-attempt${attempts}` },
       );
@@ -643,9 +666,9 @@ export async function chargeDueInstallments(now = new Date()) {
       await logProposalEvent(p.id, "paid", { installment: 2, auto: true, amountCents: amount, paymentIntent: pi.id });
       const client = p.clientId ? await prisma.client.findUnique({ where: { id: p.clientId } }) : null;
       if (client) {
-        await sendPaymentConfirmationEmail({ clientId: client.id, firstName: client.firstName, email: client.email, amountLabel: money(amount, { cents: true }), portalUrl: "https://www.bodyshapersystem.com/portal/appointments" }).catch(() => undefined);
+        await sendPaymentConfirmationEmail({ clientId: client.id, firstName: client.firstName, email: client.email, amountLabel: money(amount + fee, { cents: true }), portalUrl: "https://www.bodyshapersystem.com/portal/appointments" }).catch(() => undefined);
       }
-      await createNotification({ clientId: p.clientId ?? undefined, category: "PAYMENTS", description: `${p.clientName} — 2nd installment ${money(amount, { cents: true })} charged automatically (${displayName(first.programName)})`, linkUrl: `/hub/proposals/${p.id}` });
+      await createNotification({ clientId: p.clientId ?? undefined, category: "PAYMENTS", description: `${p.clientName} — 2nd installment ${money(amount + fee, { cents: true })} charged automatically (${displayName(first.programName)})`, linkUrl: `/hub/proposals/${p.id}` });
       results.push({ paymentId: pay.id, status: "charged" });
     } catch (e) {
       const err = e as { code?: string; message?: string; raw?: { code?: string } };

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { COPY, EXTRA, WHATSAPP_NUMBER } from "@/lib/proposals/copy";
-import { applyCredit, bonusApplies, displayName, formatDay, money, secondChargeOptions, TECHNOLOGIES, type GoalKey, type PaymentMode, type TechnologyKey, type ZoneKey } from "@/lib/proposals/types";
+import { applyCredit, bonusApplies, cardFeeCents, CARD_FEE_LABEL, displayName, formatDay, money, secondChargeOptions, TECHNOLOGIES, ZELLE_EMAIL, type GoalKey, type PaymentMode, type TechnologyKey, type ZoneKey } from "@/lib/proposals/types";
 import type { ProposalView } from "@/lib/proposals/server";
 import { BACK_ZONES, FILL_SELECTED, FRONT_ZONES, IMAGE_HEIGHT, IMAGE_VIEWBOX, IMAGE_WIDTH } from "@/lib/body-map-zones";
 
@@ -799,6 +799,22 @@ export default function ProposalExperience({ view, checkoutState }: Props) {
                 <span>{t.dueToday}</span>
                 <strong>{money(due)}</strong>
               </div>
+              {due > 0 && (
+                <div className="pp-paymethods">
+                  <p>
+                    <span>{es ? `con tarjeta (+${CARD_FEE_LABEL} de procesamiento)` : `by card (+${CARD_FEE_LABEL} processing fee)`}</span>
+                    <strong>{money(due + cardFeeCents(due), { cents: true })}</strong>
+                  </p>
+                  <p>
+                    <span>{es ? "por Zelle, sin cargo adicional" : "by Zelle, no extra fee"}</span>
+                    <strong>{money(due, { cents: true })}</strong>
+                  </p>
+                  <p className="pp-paymethods-zelle">
+                    {es ? "Zelle a " : "Zelle to "}<b>{ZELLE_EMAIL}</b>
+                    {es ? " — envía el monto y avísanos para confirmar tu programa." : " — send the amount and let us know so we can confirm your program."}
+                  </p>
+                </div>
+              )}
               {mode === "split" && pricing.split && (
                 <>
                   <fieldset className="pp-dates">
@@ -816,7 +832,7 @@ export default function ProposalExperience({ view, checkoutState }: Props) {
                   {secondDate && (
                     <label className="pp-consent">
                       <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-                      <span>{t.consentAuto(money(applied?.todayCents ?? pricing.split.firstCents), money(applied?.secondCents ?? pricing.split.secondCents), formatDay(secondDate, view.lang))}</span>
+                      <span>{t.consentAuto(money((applied?.todayCents ?? pricing.split.firstCents) + cardFeeCents(applied?.todayCents ?? pricing.split.firstCents), { cents: true }), money((applied?.secondCents ?? pricing.split.secondCents) + cardFeeCents(applied?.secondCents ?? pricing.split.secondCents), { cents: true }), formatDay(secondDate, view.lang))}</span>
                     </label>
                   )}
                 </>

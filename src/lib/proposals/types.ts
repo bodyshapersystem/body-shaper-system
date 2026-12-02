@@ -251,3 +251,11 @@ export const CAMPAIGNS = {
   },
 } as const;
 export type CampaignKey = keyof typeof CAMPAIGNS;
+
+/** Card processing fee added on top of every program payment by card. Zelle has no fee. */
+export const CARD_FEE_RATE = 0.039;
+export const CARD_FEE_LABEL = "3.9%";
+export const ZELLE_EMAIL = "hello@orvesociety.com";
+export function cardFeeCents(cents: number): number {
+  return cents > 0 ? Math.round(cents * CARD_FEE_RATE) : 0;
+}

@@ -440,3 +440,10 @@
 .pp-sysnote-link { display: flex; flex-direction: column; gap: 4px; padding: 14px 22px; border: 1px solid rgba(110, 91, 77, 0.35); border-radius: 999px; text-decoration: none; color: inherit; font-size: 15px; letter-spacing: 0.04em; transition: border-color .2s, background .2s; }
 .pp-sysnote-link small { font-size: 10.5px; letter-spacing: 0.22em; text-transform: uppercase; opacity: 0.7; }
 .pp-sysnote-link:hover { border-color: #C8A15A; background: rgba(255, 255, 255, 0.35); }
+
+/* card vs Zelle amounts in the checkout sheet */
+.pp-paymethods { margin-top: 12px; padding: 14px 18px; border: 1px solid rgba(110, 91, 77, 0.28); border-radius: 14px; font-size: 14px; }
+.pp-paymethods p { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 5px 0; }
+.pp-paymethods strong { white-space: nowrap; }
+.pp-paymethods .pp-paymethods-zelle { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.6; opacity: 0.85; }
+.pp-paymethods-zelle b { font-weight: 600; word-break: break-all; }
