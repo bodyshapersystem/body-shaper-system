@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type CSSProperties } from "react";
 import Link from "next/link";
 import EditAppointmentTime from "@/components/hub/EditAppointmentTime";
 
@@ -16,6 +16,7 @@ export default function AppointmentQuickEdit({
   timeLabel,
   canEdit,
   className,
+  buttonStyle,
   children,
 }: {
   appointmentId: string;
@@ -25,6 +26,7 @@ export default function AppointmentQuickEdit({
   timeLabel: string;
   canEdit: boolean;
   className?: string;
+  buttonStyle?: CSSProperties;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -34,7 +36,7 @@ export default function AppointmentQuickEdit({
 
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)} style={{ border: 0, textAlign: "left", cursor: "pointer", font: "inherit", width: "100%" }}>
+      <button type="button" className={className} onClick={() => setOpen(true)} style={{ border: 0, textAlign: "left", cursor: "pointer", font: "inherit", width: "100%", ...buttonStyle }}>
         {children}
       </button>
       {open && (

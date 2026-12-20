@@ -20,6 +20,8 @@ import { getPhotoSignedUrl } from "./blueprint-actions";
 import { getBusinessTimezone, formatDateInTimezone } from "@/lib/format-datetime";
 import { computeBlueprintScore } from "@/lib/blueprint-score";
 import MidpointDataView from "./MidpointDataView";
+import AppointmentQuickEdit from "../../dashboard/AppointmentQuickEdit";
+import { formatTimeInTimezone } from "@/lib/format-datetime";
 import { getPositiveCompositionChanges, getPositiveMeasurementChanges, getCompositionClosingPhrase, MEASUREMENTS_CLOSING_PHRASE } from "@/lib/progress-celebration";
 
 type ClientWithBlueprint = Prisma.ClientGetPayload<{
@@ -930,8 +932,22 @@ export default async function BlueprintReport({
                 {nextAppointment ? "Next session" : "No session scheduled"}
               </p>
               <p style={{ fontFamily: "var(--sans)", fontSize: 11, color: "var(--bbp-muted)", marginTop: 2 }}>
-                {nextAppointment ? formatDateInTimezone(nextAppointment.startsAt, timezone) : "Schedule the next session to set a milestone"}
+                {nextAppointment ? `${formatDateInTimezone(nextAppointment.startsAt, timezone)} · ${formatTimeInTimezone(nextAppointment.startsAt, timezone)}` : "Schedule the next session to set a milestone"}
               </p>
+              {nextAppointment && mode === "owner" && (
+                <AppointmentQuickEdit
+                  appointmentId={nextAppointment.id}
+                  clientId={clientId}
+                  clientName={`${client.firstName} ${client.lastName}`}
+                  startsAt={nextAppointment.startsAt.toISOString()}
+                  timeLabel={formatTimeInTimezone(nextAppointment.startsAt, timezone)}
+                  canEdit
+                  className="bbp-composition-cta"
+                  buttonStyle={{ display: "inline-flex", width: "auto", marginTop: 8, marginRight: 8, background: "none", border: "1px solid var(--bbp-line)", color: "var(--charcoal)", fontSize: 10 }}
+                >
+                  edit date &amp; time
+                </AppointmentQuickEdit>
+              )}
               <Link href="/hub/appointments" className="bbp-composition-cta" style={{ display: "inline-flex", marginTop: 8, color: "var(--charcoal)", borderColor: "var(--bbp-line)", fontSize: 10 }}>
                 view plan →
               </Link>
