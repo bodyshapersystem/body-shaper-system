@@ -156,6 +156,35 @@ export async function rescheduleAppointment(appointmentId: string, newStartsAt: 
 }
 
 /**
+ * Correct an appointment's date/time in place — for the owner's own entry mistakes. Unlike
+ * rescheduleAppointment this does NOT create a new row, does NOT leave a cancelled (grey) copy
+ * behind, and never touches rescheduleCount, cancelReason or sessionForfeited. Duration is kept.
+ * No email is sent to the client.
+ */
+export async function editAppointmentTime(appointmentId: string, newStartsAt: string) {
+  const user = await getCurrentHubUser();
+  if (!user || !hasPermission(user, "appointments.manage")) {
+    return { error: "You don't have permission to edit appointments." };
+  }
+  const appt = await prisma.appointment.findUnique({ where: { id: appointmentId } });
+  if (!appt) return { error: "Appointment not found." };
+  const newStart = new Date(newStartsAt);
+  if (isNaN(newStart.getTime())) return { error: "Choose a valid date and time." };
+
+  const durationMs = appt.endsAt ? appt.endsAt.getTime() - appt.startsAt.getTime() : null;
+  await prisma.appointment.update({
+    where: { id: appointmentId },
+    data: { startsAt: newStart, endsAt: durationMs !== null ? new Date(newStart.getTime() + durationMs) : undefined },
+  });
+
+  revalidatePath(`/hub/clients/${appt.clientId}`);
+  revalidatePath("/hub/appointments");
+  revalidatePath("/hub/dashboard");
+  revalidatePath("/portal/appointments");
+  return { success: true };
+}
+
+/**
  * Owner-triggered (never automatic): cancel this session because the client reached the
  * reschedule limit, mark it as used, and send the client the system notice by email plus a
  * portal message-style notification.
