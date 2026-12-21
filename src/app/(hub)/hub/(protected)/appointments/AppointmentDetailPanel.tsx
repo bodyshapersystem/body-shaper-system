@@ -7,6 +7,7 @@ import { updateAppointment, cancelAppointment, deleteAppointmentPermanently, res
 import { formatTechList } from "@/lib/tech-count";
 import { zoneShort } from "@/lib/tech-zones";
 import SessionDoneEditor from "@/components/hub/SessionDoneEditor";
+import EditAppointmentTime from "@/components/hub/EditAppointmentTime";
 import { CATEGORY_LABELS } from "@/lib/appointment-categories";
 import type { CalendarEvent } from "./WeekCalendar";
 
@@ -29,6 +30,7 @@ export default function AppointmentDetailPanel({
   const [limitOpen, setLimitOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [editingCounts, setEditingCounts] = useState(false);
+  const [editingTime, setEditingTime] = useState(false);
 
   const clientReschedules = event.rescheduleCount ?? 0;
   const scheduled = event.status === "SCHEDULED";
@@ -147,8 +149,12 @@ export default function AppointmentDetailPanel({
 
         {canManage && (
           <div className="apd-actions">
-            <Link href={`/hub/clients/${event.clientId}`} className="apd-btn-primary">
+            <button type="button" className="apd-btn-primary" onClick={() => setEditingTime((v) => !v)} style={{ border: 0, cursor: "pointer" }}>
               edit appointment
+            </button>
+            {editingTime && <EditAppointmentTime appointmentId={event.id} startsAt={event.startsAt} onDone={onClose} />}
+            <Link href={`/hub/clients/${event.clientId}`} className="apd-btn-secondary">
+              view client
             </Link>
             <button type="button" className="apd-btn-secondary" onClick={() => setRescheduling((v) => !v)}>
               reschedule

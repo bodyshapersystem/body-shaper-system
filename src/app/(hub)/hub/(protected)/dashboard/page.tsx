@@ -5,6 +5,7 @@ import Link from "next/link";
 import BlueprintWaves from "@/components/BlueprintWaves";
 import { formatTimeInTimezone } from "@/lib/format-datetime";
 import OwnerOverview from "./OwnerOverview";
+import AppointmentQuickEdit from "./AppointmentQuickEdit";
 
 const NOTIFICATION_ICONS: Record<string, string> = {
   PORTAL: "🟢",
@@ -224,7 +225,7 @@ export default async function HubDashboardPage() {
       )}
 
       {/* ---------- Money · week · funnel ---------- */}
-      <OwnerOverview />
+      <OwnerOverview canEdit={!!user && hasPermission(user, "appointments.manage")} />
 
       {/* ---------- Below Hero: editorial panels ---------- */}
       <div className="dash-two-col">
@@ -262,9 +263,17 @@ export default async function HubDashboardPage() {
                         <span className={`dash-status dash-status-${a.status.toLowerCase()}`}>{a.status}</span>
                       </td>
                       <td>
-                        <Link href={`/hub/clients/${a.clientId}`} className="dash-view-btn">
+                        <AppointmentQuickEdit
+                          appointmentId={a.id}
+                          clientId={a.clientId}
+                          clientName={`${a.client.firstName} ${a.client.lastName}`}
+                          startsAt={a.startsAt.toISOString()}
+                          timeLabel={formatTimeInTimezone(a.startsAt, timezone)}
+                          canEdit={!!user && hasPermission(user, "appointments.manage")}
+                          className="dash-view-btn"
+                        >
                           View
-                        </Link>
+                        </AppointmentQuickEdit>
                       </td>
                     </tr>
                   );

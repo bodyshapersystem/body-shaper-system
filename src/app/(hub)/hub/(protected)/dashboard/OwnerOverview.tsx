@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getBusinessTimezone, formatTimeInTimezone } from "@/lib/format-datetime";
 import { formatTech } from "@/lib/tech-count";
+import AppointmentQuickEdit from "./AppointmentQuickEdit";
 
 /**
  * Owner dashboard overview: money this month, the week's agenda and
@@ -19,7 +20,7 @@ const FUNNEL: { label: string; statuses: string[]; href: string }[] = [
   { label: "paid", statuses: ["PAYMENT_CONFIRMED", "CONVERTED"], href: "/hub/clients" },
 ];
 
-export default async function OwnerOverview() {
+export default async function OwnerOverview({ canEdit = false }: { canEdit?: boolean }) {
   const tz = await getBusinessTimezone();
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -128,10 +129,19 @@ export default async function OwnerOverview() {
                 d.items.map((a) => {
                   const techs = Array.isArray(a.technologies) ? (a.technologies as { name: string; number?: number }[]) : [];
                   return (
-                    <Link key={a.id} href={`/hub/clients/${a.client.id}`} className={a.status === "COMPLETED" ? "oov-appt done" : "oov-appt"}>
+                    <AppointmentQuickEdit
+                      key={a.id}
+                      appointmentId={a.id}
+                      clientId={a.client.id}
+                      clientName={`${a.client.firstName} ${a.client.lastName}`}
+                      startsAt={a.startsAt.toISOString()}
+                      timeLabel={formatTimeInTimezone(a.startsAt, tz)}
+                      canEdit={canEdit}
+                      className={a.status === "COMPLETED" ? "oov-appt done" : "oov-appt"}
+                    >
                       <b>{formatTimeInTimezone(a.startsAt, tz)}</b> {a.client.firstName} {a.client.lastName.slice(0, 1)}.
                       {techs.length > 0 && <span>{techs.map((t) => formatTech({ name: t.name.replace(/[™®]/g, "").replace(/ Elite/, ""), number: t.number })).join(" + ")}</span>}
-                    </Link>
+                    </AppointmentQuickEdit>
                   );
                 })
               )}
