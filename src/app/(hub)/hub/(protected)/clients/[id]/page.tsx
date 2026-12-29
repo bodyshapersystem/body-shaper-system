@@ -14,6 +14,7 @@ import DeleteClientButton from "./DeleteClientButton";
 import SendPaymentReminderButton from "./SendPaymentReminderButton";
 import CollaborationSheet from "./CollaborationSheet";
 import ClientTypeSelect from "./ClientTypeSelect";
+import AppointmentAddress from "@/components/hub/AppointmentAddress";
 import EditClientNameSheet from "./EditClientNameSheet";
 import EditPriorSessionsButton from "./EditPriorSessionsButton";
 import RequiresContentReleaseToggle from "./RequiresContentReleaseToggle";
@@ -177,6 +178,16 @@ export default async function ClientDetailPage({
               {hasPermission(user, "clients.convert") && client.clientType === "AMBASSADOR" && (
                 <RequiresContentReleaseToggle clientId={client.id} value={client.requiresContentRelease} />
               )}
+            </div>
+
+            <div className="apd-address-light">
+              <AppointmentAddress
+                clientId={client.id}
+                address={client.address}
+                city={client.city}
+                locationType="HOME"
+                canEdit={hasPermission(user, "appointments.manage")}
+              />
             </div>
 
             <InvitationPanel

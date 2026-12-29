@@ -6387,3 +6387,13 @@ div.hsoc-kpi:hover{ transform:none; }
 .apd-address-edit{ background:none; border:0; padding:4px 0; font:inherit; font-size:12px; color:#e9d3ae; text-decoration:underline; cursor:pointer; }
 .apd-address .apd-choice{ width:100%; box-sizing:border-box; }
 .apd-panel-marble .apd-name{ color:#F6F3EE; }
+/* Same address block on the client's profile (light background) */
+.apd-address-light{ margin:14px 0; }
+.apd-address-light .apd-address{ border-top:1px solid rgba(110,91,77,.18); border-bottom:1px solid rgba(110,91,77,.18); }
+.apd-address-light .apd-address-label,.apd-address-light .apd-address-empty{ color:#6E5B4D; }
+.apd-address-light .apd-address-link{ color:#2B2622; text-decoration-color:rgba(110,91,77,.5); }
+.apd-address-light .apd-address-actions{ max-width:360px; }
+.apd-address-light .apd-btn-secondary{ background:#fff; color:#4c2427; border-color:rgba(92,26,31,.25); }
+.apd-address-light .apd-address-edit{ color:#6b1f2c; }
+.apd-address-light .apd-choice{ max-width:420px; background:rgba(255,255,255,.5); border-color:rgba(110,91,77,.2); }
+.apd-address-light .apd-choice-warn{ color:#8a2b2b; }
