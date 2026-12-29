@@ -6372,3 +6372,8 @@ div.hsoc-kpi:hover{ transform:none; }
 @keyframes bf-ribbon-scroll{from{transform:translateX(0)}to{transform:translateX(calc(var(--bf-tile) * -2))}}
 @media(max-width:900px){.bf-ribbon{--bf-tile:871px}.bf-ribbon .holiday-ribbon-marquee{animation-duration:22s!important}}
 @media(prefers-reduced-motion:reduce){.bf-ribbon .holiday-ribbon-marquee{animation:none!important}}
+
+/* No promo ribbon: full-bleed photo heroes start right below the fixed mobile header (67px). */
+@media(max-width:900px){
+  main .home-hero-photo,.home-hero-photo#top,.sys-hero-photo.systems-art-hero,.sys-hero-photo.experience-art-hero{padding-top:67px!important}
+}
