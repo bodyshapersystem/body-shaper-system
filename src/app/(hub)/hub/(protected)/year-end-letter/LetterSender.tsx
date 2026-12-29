@@ -1,15 +1,18 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { scheduleLetter, sendLetterTest } from "./actions";
+import { scheduleLetter, sendLetterTest, sendWelcomeLetter } from "./actions";
 
 type Row = { id: string; name: string; greeting: string; email: string; selected: boolean; done: boolean };
 
-export default function LetterSender({ clients }: { clients: Row[] }) {
+export default function LetterSender({ clients, welcome }: { clients: Row[]; welcome: { name: string; email: string; done: boolean } | null }) {
   const [rows, setRows] = useState(clients);
   const [address, setAddress] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [msg, setMsg] = useState<{ ok?: string; error?: string }>({});
+  const [welcomeDone, setWelcomeDone] = useState(welcome?.done ?? false);
+  const [welcomeConfirm, setWelcomeConfirm] = useState(false);
+  const [welcomeMsg, setWelcomeMsg] = useState<{ ok?: string; error?: string }>({});
   const [busy, start] = useTransition();
   const patch = (id: string, p: Partial<Row>) => setRows((all) => all.map((r) => (r.id === id ? { ...r, ...p } : r)));
   const chosen = rows.filter((r) => r.selected && !r.done);
@@ -20,6 +23,17 @@ export default function LetterSender({ clients }: { clients: Row[] }) {
       setMsg(r);
       setConfirming(false);
       if (r.ok) setRows((all) => all.map((x) => (chosen.some((c) => c.id === x.id) ? { ...x, done: true } : x)));
+    });
+  }
+
+  function sendWelcome(test: boolean) {
+    start(async () => {
+      const r = await sendWelcomeLetter(address, test);
+      setWelcomeMsg(r);
+      if (!test) {
+        setWelcomeConfirm(false);
+        if (r.ok) setWelcomeDone(true);
+      }
     });
   }
 
@@ -65,6 +79,32 @@ export default function LetterSender({ clients }: { clients: Row[] }) {
         {msg.ok && <p role="status">{msg.ok}</p>}
         {msg.error && <p role="alert" className="sched-error">{msg.error}</p>}
       </div>
+
+      {welcome && (
+        <div className="sched-section" style={{ marginTop: 40, display: "grid", gap: 10 }}>
+          <h2 style={{ margin: 0, fontFamily: "var(--serif)", fontWeight: 500, fontSize: 28 }}>carta de bienvenida</h2>
+          <p style={{ margin: 0 }}>
+            {welcome.name} · {welcome.email}
+            <br />
+            {welcomeDone ? "Ya se le envió." : "Envíala después de la primera visita. Usa la dirección postal de arriba."}
+          </p>
+          {!welcomeDone && (
+            <>
+              <button type="button" className="sched-secondary-btn" disabled={busy} onClick={() => sendWelcome(true)}>Mandarme una prueba</button>
+              {!welcomeConfirm ? (
+                <button type="button" className="sched-cta sched-cta-block" disabled={busy || address.trim().length < 8} onClick={() => setWelcomeConfirm(true)}>Enviar carta de bienvenida</button>
+              ) : (
+                <>
+                  <button type="button" className="sched-cta sched-cta-block" disabled={busy} onClick={() => sendWelcome(false)}>{busy ? "enviando…" : "Sí, enviar ahora"}</button>
+                  <button type="button" className="sched-secondary-btn" disabled={busy} onClick={() => setWelcomeConfirm(false)}>Volver</button>
+                </>
+              )}
+            </>
+          )}
+          {welcomeMsg.ok && <p role="status">{welcomeMsg.ok}</p>}
+          {welcomeMsg.error && <p role="alert" className="sched-error">{welcomeMsg.error}</p>}
+        </div>
+      )}
     </div>
   );
 }

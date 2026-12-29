@@ -19,6 +19,8 @@ export default async function YearEndLetterPage() {
       emailEvents: { where: { template: "YEAR_END_LETTER", status: { not: "FAILED" } }, select: { sentAt: true }, take: 1 },
     },
   });
+  const WELCOME = "cmy82qoha0009jt0877eb5630"; // new client, own version
+  const welcome = clients.find((c) => c.id === WELCOME);
   return (
     <div className="cat-body portal-page">
       <div className="portal-page-head">
@@ -27,7 +29,8 @@ export default async function YearEndLetterPage() {
         <p className="dash-subtitle">Solo clientes. Los ambassadors no aparecen aquí y no lo reciben.</p>
       </div>
       <LetterSender
-        clients={clients.map((c) => ({
+        welcome={welcome ? { name: `${welcome.firstName} ${welcome.lastName}`, email: welcome.email, done: welcome.emailEvents.length > 0 } : null}
+        clients={clients.filter((c) => c.id !== WELCOME).map((c) => ({
           id: c.id,
           name: `${c.firstName} ${c.lastName}`,
           greeting: c.firstName,
