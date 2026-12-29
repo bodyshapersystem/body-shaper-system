@@ -5,7 +5,7 @@ import { scheduleLetter, sendLetterTest, sendWelcomeLetter } from "./actions";
 
 type Row = { id: string; name: string; greeting: string; email: string; selected: boolean; done: boolean };
 
-export default function LetterSender({ clients, welcome }: { clients: Row[]; welcome: { name: string; email: string; done: boolean } | null }) {
+export default function LetterSender({ clients, welcome, onlyWelcome = false }: { clients: Row[]; onlyWelcome?: boolean; welcome: { name: string; email: string; done: boolean } | null }) {
   const [rows, setRows] = useState(clients);
   const [address, setAddress] = useState("");
   const [confirming, setConfirming] = useState(false);
@@ -39,7 +39,7 @@ export default function LetterSender({ clients, welcome }: { clients: Row[]; wel
 
   return (
     <div style={{ maxWidth: 640 }}>
-      <div className="sched-section">
+      {!onlyWelcome && <div className="sched-section">
         <span className="sched-label">Quién lo recibe</span>
         <ul className="sched-tech-list">
           {rows.map((r) => (
@@ -54,14 +54,14 @@ export default function LetterSender({ clients, welcome }: { clients: Row[]; wel
             </li>
           ))}
         </ul>
-      </div>
+      </div>}
 
       <div className="sched-section">
         <label className="sched-label" htmlFor="letter-address">Dirección postal del negocio (sale al final del correo)</label>
         <input id="letter-address" className="sched-select" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="calle o P.O. Box, ciudad, FL, zip" />
       </div>
 
-      <div style={{ display: "grid", gap: 10 }}>
+      {!onlyWelcome && <div style={{ display: "grid", gap: 10 }}>
         <button type="button" className="sched-secondary-btn" disabled={busy} onClick={() => start(async () => setMsg(await sendLetterTest(address)))}>
           {busy ? "enviando…" : "Mandarme una prueba"}
         </button>
@@ -78,7 +78,7 @@ export default function LetterSender({ clients, welcome }: { clients: Row[]; wel
         )}
         {msg.ok && <p role="status">{msg.ok}</p>}
         {msg.error && <p role="alert" className="sched-error">{msg.error}</p>}
-      </div>
+      </div>}
 
       {welcome && (
         <div className="sched-section" style={{ marginTop: 40, display: "grid", gap: 10 }}>
