@@ -1,0 +1,34 @@
+.page{min-height:100vh;background:#f8f0e5 url('/images/carta-2026/cream.jpg') top center/900px;color:#3f2a25;font-family:var(--sans);font-size:17px;line-height:1.5}
+.head{background:#4a1f26 url('/images/carta-2026/marble.jpg') center/cover;color:#f8f0e5;text-align:center;padding:40px 22px 34px}
+.head img{display:block;margin:0 auto 28px;width:104px;height:auto}
+.head h1{margin:0 0 16px;font-family:var(--serif);font-weight:400;font-size:clamp(37px,9vw,56px);line-height:1.08}
+.head p{margin:0;font-size:18px}
+.head .until{margin-top:8px;color:#e2c592;font-size:16px}
+.wave{display:block;width:100%;height:clamp(56px,14vw,130px);object-fit:fill}
+.body{max-width:620px;margin:0 auto;padding:18px 20px 56px}
+.body fieldset{border:0;margin:0 0 34px;padding:0;min-width:0}
+.body legend{padding:0;margin:0 0 16px;font-family:var(--serif);font-size:33px;line-height:1.1;color:#4a1f26}
+.option{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 20px;margin-bottom:10px;border-radius:16px;background:#fffaf3;box-shadow:inset 0 0 0 1px #dcc7ab;cursor:pointer}
+.option input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.option:has(input:checked){background:#4a1f26 url('/images/carta-2026/marble.jpg') center/cover;box-shadow:none;color:#f8f0e5}
+.option:has(input:focus-visible){outline:3px solid #b08d57;outline-offset:3px}
+.name{font-size:19px;line-height:1.3}
+.name small{display:block;font-size:15px;color:#7a6152}
+.option:has(input:checked) small{color:#e2c592}
+.price{font-size:24px;white-space:nowrap}
+.pays{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.summary{padding:22px 0;margin:0 0 22px;border-top:1px solid #cdb391;border-bottom:1px solid #cdb391}
+.summary p{margin:0}
+.sumName{font-size:18px}
+.sumTotal{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.sumTotal span{font-family:var(--serif);font-size:28px;color:#4a1f26}
+.sumTotal strong{font-weight:400;font-size:34px;color:#4a1f26}
+.sumNote{font-size:15px;color:#7a6152}
+.zelle{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}
+.zelle b{display:block;font-weight:500;font-size:17px;overflow-wrap:anywhere}
+.zelle button{flex:none;min-height:44px;padding:0 20px;border:1px solid #4a1f26;border-radius:30px;background:none;color:#4a1f26;font:inherit;font-size:15px;cursor:pointer}
+.cta{display:block;padding:19px 24px;border-radius:40px;background:#4a1f26 url('/images/carta-2026/marble.jpg') center/cover;color:#f8f0e5;font-size:18px;text-align:center;text-decoration:none}
+.cta:focus-visible,.zelle button:focus-visible{outline:3px solid #b08d57;outline-offset:3px}
+.waiting{margin:0;padding:18px 24px;border-radius:40px;box-shadow:inset 0 0 0 1px #b79c7c;text-align:center;color:#7a6152}
+.note{margin:18px 0 0;font-size:15px;color:#7a6152;text-align:center}
+.ended{margin:20px 0 26px;font-family:var(--serif);font-size:30px;line-height:1.2;text-align:center;color:#4a1f26}
