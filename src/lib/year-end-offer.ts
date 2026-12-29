@@ -4,7 +4,7 @@ export const YEAR_END_SYSTEMS = [
   { key: "exilis-8", name: "8 Exilis", sessions: 8, cents: 135000 },
   { key: "ems-10", name: "10 EMS", sessions: 10, cents: 152000 },
   { key: "exilis-6-ems-6", name: "6 Exilis + 6 EMS", sessions: 12, cents: 215400 },
-  { key: "exilis-8-ems-8", name: "8 Exilis + 8 EMS", sessions: 16, cents: 287200 },
+  { key: "exilis-8-ems-8", name: "8 Exilis + 8 EMS", sessions: 16, cents: 279000 },
 ] as const;
 
 /** December 31, 2026, 11:59:59 PM Miami time. */
