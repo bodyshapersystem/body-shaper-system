@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode, type CSSProperties } from "react";
 import Link from "next/link";
+import AppointmentAddress from "@/components/hub/AppointmentAddress";
 import EditAppointmentTime from "@/components/hub/EditAppointmentTime";
 
 /**
@@ -15,6 +16,9 @@ export default function AppointmentQuickEdit({
   startsAt,
   timeLabel,
   canEdit,
+  address,
+  city,
+  locationType,
   className,
   buttonStyle,
   children,
@@ -25,6 +29,9 @@ export default function AppointmentQuickEdit({
   startsAt: string;
   timeLabel: string;
   canEdit: boolean;
+  address: string | null;
+  city: string | null;
+  locationType: "HOME" | "STUDIO";
   className?: string;
   buttonStyle?: CSSProperties;
   children: ReactNode;
@@ -48,6 +55,9 @@ export default function AppointmentQuickEdit({
             </div>
             <h3 className="apd-name" style={{ marginBottom: 6 }}>{clientName}</h3>
             <p className="apd-contact-line" style={{ marginBottom: 20 }}>{date}</p>
+            <div style={{ marginBottom: 18 }}>
+              <AppointmentAddress clientId={clientId} address={address} city={city} locationType={locationType} canEdit={canEdit} />
+            </div>
             <div className="apd-actions">
               {canEdit && (
                 <button type="button" className="apd-btn-primary" onClick={() => setEditing((v) => !v)} style={{ border: 0, cursor: "pointer" }}>

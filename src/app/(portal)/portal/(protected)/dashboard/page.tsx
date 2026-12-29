@@ -1,3 +1,4 @@
+import { isServiceVisit } from "@/lib/visit-services";
 import { getCurrentPortalClient } from "@/lib/permissions";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -43,7 +44,7 @@ export default async function PortalDashboardPage() {
   // Same real rule as the Owner Hub Blueprint report: an appointment
   // counts once its time has passed, without needing a manual status
   // flip first. NO_SHOW/CANCELLED are still never counted.
-  const completedCount = appointments.filter((a) => a.status === "COMPLETED" || (a.status === "SCHEDULED" && a.startsAt < new Date())).length;
+  const completedCount = appointments.filter((a) => !isServiceVisit(a) && (a.status === "COMPLETED" || (a.status === "SCHEDULED" && a.startsAt < new Date()))).length;
   const remaining = totalSessions !== null ? Math.max(totalSessions - completedCount, 0) : null;
   const progressPercent = totalSessions !== null && totalSessions > 0 ? Math.round((completedCount / totalSessions) * 100) : null;
 
@@ -92,7 +93,7 @@ export default async function PortalDashboardPage() {
       studioAddress: business?.address ?? null,
       arrivalWindowLabel: `${formatTimeInTimezone(arrivalStart, timezone)}–${formatTimeInTimezone(arrivalEnd, timezone)}`,
       sessionNumber: completedCount + 1,
-      totalSessions,
+      totalSessions: isServiceVisit(nextAppointment) ? null : totalSessions,
       paymentStatus: planFullyPaid ? "Package Session" : pendingCents > 0 ? "Pending" : "Paid",
       calendarUrl: buildGoogleCalendarUrl({
         title: `${nextAppointment.title} — Body Shaper System™`,

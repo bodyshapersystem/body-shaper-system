@@ -1,3 +1,4 @@
+import { SESSIONS_ONLY } from "@/lib/visit-services";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
@@ -237,13 +238,13 @@ export default async function BlueprintReport({
     // (those are never counted) — only SCHEDULED-and-past-time or a
     // real COMPLETED status both count.
     prisma.appointment.count({
-      where: { clientId, OR: [{ status: "COMPLETED" }, { status: "SCHEDULED", startsAt: { lt: new Date() } }] },
+      where: { clientId, ...SESSIONS_ONLY, OR: [{ status: "COMPLETED" }, { status: "SCHEDULED", startsAt: { lt: new Date() } }] },
     }),
     prisma.appointment.findFirst({ where: { clientId, status: "SCHEDULED", startsAt: { gte: new Date() } }, orderBy: { startsAt: "asc" } }),
     prisma.payment.aggregate({ where: { clientId, status: "PAID" }, _sum: { amountCents: true } }),
     assessment.validatedById ? prisma.user.findUnique({ where: { id: assessment.validatedById } }) : Promise.resolve(null),
     prisma.appointment.findMany({
-      where: { clientId, OR: [{ status: "COMPLETED" }, { status: "SCHEDULED", startsAt: { lt: new Date() } }] },
+      where: { clientId, ...SESSIONS_ONLY, OR: [{ status: "COMPLETED" }, { status: "SCHEDULED", startsAt: { lt: new Date() } }] },
       orderBy: { startsAt: "asc" },
     }),
     prisma.payment.findMany({ where: { clientId, status: "PAID" }, orderBy: { paidAt: "asc" } }),
@@ -942,6 +943,9 @@ export default async function BlueprintReport({
                   startsAt={nextAppointment.startsAt.toISOString()}
                   timeLabel={formatTimeInTimezone(nextAppointment.startsAt, timezone)}
                   canEdit
+                  address={client.address}
+                  city={client.city}
+                  locationType={nextAppointment.locationType}
                   className="bbp-composition-cta"
                   buttonStyle={{ display: "inline-flex", width: "auto", marginTop: 8, marginRight: 8, background: "none", border: "1px solid var(--bbp-line)", color: "var(--charcoal)", fontSize: 10 }}
                 >

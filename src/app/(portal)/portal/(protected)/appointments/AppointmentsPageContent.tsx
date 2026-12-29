@@ -1,3 +1,4 @@
+import { isServiceVisit } from "@/lib/visit-services";
 import { getCurrentPortalClient } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { getBusinessTimezone, formatDateInTimezone, formatTimeInTimezone } from "@/lib/format-datetime";
@@ -25,7 +26,7 @@ export default async function AppointmentsPageContent({ heading = true }: { head
   ]);
 
   const now = new Date();
-  const completedCount = appointments.filter((a) => a.status === "COMPLETED").length;
+  const completedCount = appointments.filter((a) => a.status === "COMPLETED" && !isServiceVisit(a)).length;
   const assessment = client.blueprintAssessments[0];
   const totalSessions = assessment?.validatedSessionCount ?? null;
   const remaining = totalSessions !== null ? Math.max(totalSessions - completedCount, 0) : null;
@@ -95,7 +96,7 @@ export default async function AppointmentsPageContent({ heading = true }: { head
       durationMinutes: nextAppointment.estimatedMinutes,
       system: assessment?.recommendedSystem ?? null,
       currentSessionNumber,
-      totalSessions,
+      totalSessions: isServiceVisit(nextAppointment) ? null : totalSessions,
       locationType: nextAppointment.locationType,
       zone: client.city,
       arrivalWindowLabel: `${formatTimeInTimezone(arrivalStart, timezone)}–${formatTimeInTimezone(arrivalEnd, timezone)}`,

@@ -1,3 +1,4 @@
+import { isServiceVisit } from "@/lib/visit-services";
 import { isClientCancellation } from "@/lib/cancellations";
 import { prisma } from "@/lib/prisma";
 
@@ -30,7 +31,7 @@ export async function getSessionHistoryData(clientId: string) {
     where: { clientId },
     orderBy: { startsAt: "desc" },
   });
-  const sessionsOnly = appointments.filter((a) => a.technologies != null && a.status === "COMPLETED");
+  const sessionsOnly = appointments.filter((a) => a.technologies != null && a.status === "COMPLETED" && !isServiceVisit(a));
   const cancellationCount = appointments.filter((a) => isClientCancellation(a)).length;
 
   return {

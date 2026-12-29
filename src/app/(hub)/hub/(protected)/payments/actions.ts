@@ -1,5 +1,6 @@
 "use server";
 
+import { SESSIONS_ONLY } from "@/lib/visit-services";
 import { prisma } from "@/lib/prisma";
 import { getCurrentHubUser, hasPermission } from "@/lib/permissions";
 import { revalidatePath } from "next/cache";
@@ -108,7 +109,7 @@ export async function getClientFinancialSummary(clientId: string) {
     prisma.payment.aggregate({ where: { clientId, status: "PAID" }, _sum: { amountCents: true } }),
     prisma.payment.aggregate({ where: { clientId, status: "PENDING" }, _sum: { amountCents: true } }),
     prisma.appointment.count({
-      where: { clientId, OR: [{ status: "COMPLETED" }, { status: "SCHEDULED", startsAt: { lt: new Date() } }] },
+      where: { clientId, ...SESSIONS_ONLY, OR: [{ status: "COMPLETED" }, { status: "SCHEDULED", startsAt: { lt: new Date() } }] },
     }),
   ]);
 

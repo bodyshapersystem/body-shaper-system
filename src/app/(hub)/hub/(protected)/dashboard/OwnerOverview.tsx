@@ -46,7 +46,7 @@ export default async function OwnerOverview({ canEdit = false }: { canEdit?: boo
     prisma.appointment.findMany({
       where: { startsAt: { gte: weekStart, lt: weekEnd }, status: { in: ["SCHEDULED", "COMPLETED"] } },
       orderBy: { startsAt: "asc" },
-      include: { client: { select: { id: true, firstName: true, lastName: true } } },
+      include: { client: { select: { id: true, firstName: true, lastName: true, address: true, city: true } } },
     }),
     prisma.lead.findMany({
       where: { archivedAt: null, status: { notIn: ["LOST", "ARCHIVED"] }, createdAt: { gte: new Date(now.getTime() - 90 * 86400000) } },
@@ -137,6 +137,9 @@ export default async function OwnerOverview({ canEdit = false }: { canEdit?: boo
                       startsAt={a.startsAt.toISOString()}
                       timeLabel={formatTimeInTimezone(a.startsAt, tz)}
                       canEdit={canEdit}
+                      address={a.client.address}
+                      city={a.client.city}
+                      locationType={a.locationType}
                       className={a.status === "COMPLETED" ? "oov-appt done" : "oov-appt"}
                     >
                       <b>{formatTimeInTimezone(a.startsAt, tz)}</b> {a.client.firstName} {a.client.lastName.slice(0, 1)}.

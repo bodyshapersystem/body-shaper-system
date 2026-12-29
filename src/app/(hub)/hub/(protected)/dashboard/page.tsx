@@ -270,6 +270,9 @@ export default async function HubDashboardPage() {
                           startsAt={a.startsAt.toISOString()}
                           timeLabel={formatTimeInTimezone(a.startsAt, timezone)}
                           canEdit={!!user && hasPermission(user, "appointments.manage")}
+                          address={a.client.address}
+                          city={a.client.city}
+                          locationType={a.locationType}
                           className="dash-view-btn"
                         >
                           View

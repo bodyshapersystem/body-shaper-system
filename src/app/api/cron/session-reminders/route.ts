@@ -1,3 +1,4 @@
+import { SESSIONS_ONLY } from "@/lib/visit-services";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendSessionReminderEmail, sendFirstSessionCheckinEmail } from "@/lib/email/service";
@@ -104,14 +105,14 @@ export async function GET(request: NextRequest) {
   yesterdayEnd.setDate(yesterdayEnd.getDate() + 1);
 
   const completedYesterday = await prisma.appointment.findMany({
-    where: { status: "COMPLETED", skipAutomatedEmails: false, startsAt: { gte: yesterdayStart, lt: yesterdayEnd } },
+    where: { ...SESSIONS_ONLY, status: "COMPLETED", skipAutomatedEmails: false, startsAt: { gte: yesterdayStart, lt: yesterdayEnd } },
     include: { client: true },
   });
 
   let checkinsSent = 0;
   for (const appt of completedYesterday) {
     const earlierAppointment = await prisma.appointment.findFirst({
-      where: { clientId: appt.clientId, startsAt: { lt: appt.startsAt } },
+      where: { ...SESSIONS_ONLY, clientId: appt.clientId, startsAt: { lt: appt.startsAt } },
     });
     if (earlierAppointment) continue; // not their first
 

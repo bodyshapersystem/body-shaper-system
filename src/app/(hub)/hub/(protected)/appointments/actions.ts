@@ -1,5 +1,6 @@
 "use server";
 
+import { isServiceVisit, serviceVisitTitle, SESSIONS_ONLY } from "@/lib/visit-services";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { getCurrentHubUser, hasPermission } from "@/lib/permissions";
@@ -80,8 +81,8 @@ export async function createAppointment(formData: FormData) {
       sessionTitle: title,
       dateLabel: formatDateInTimezone(appointment.startsAt, timezone, { weekday: "long", month: "long", day: "numeric" }),
       timeLabel: formatTimeInTimezone(appointment.startsAt, timezone),
-      systemName: client.blueprintAssessments[0]?.recommendedSystem ?? undefined,
-      technologyNames: technologies?.map((t) => t.name),
+      systemName: isServiceVisit(appointment) ? undefined : client.blueprintAssessments[0]?.recommendedSystem ?? undefined,
+      technologyNames: isServiceVisit(appointment) ? undefined : technologies?.map((t) => t.name),
       portalUrl: "https://www.bodyshapersystem.com/portal/appointments",
     }).catch(() => undefined);
     await createNotification({
@@ -233,7 +234,7 @@ export async function updateAppointment(
   // Real "System Completed" trigger — fires once, the moment
   // completed sessions first reach the client's real total session
   // count (never re-fires on later completed appointments).
-  if (data.status === "COMPLETED") {
+  if (data.status === "COMPLETED" && !isServiceVisit(updated)) {
     const client = await prisma.client.findUnique({
       where: { id: updated.clientId },
       include: { blueprintAssessments: { orderBy: { version: "desc" }, take: 1 } },
@@ -241,7 +242,7 @@ export async function updateAppointment(
     const assessment = client?.blueprintAssessments[0];
     const totalSessions = assessment?.validatedSessionCount ?? null;
     if (client && totalSessions !== null) {
-      const realCompletedCount = await prisma.appointment.count({ where: { clientId: client.id, status: "COMPLETED" } });
+      const realCompletedCount = await prisma.appointment.count({ where: { clientId: client.id, ...SESSIONS_ONLY, status: "COMPLETED" } });
       const completedCount = realCompletedCount + (assessment?.priorCompletedSessions ?? 0);
       if (completedCount === totalSessions) {
         await sendSystemCompletedEmail({
@@ -340,7 +341,7 @@ export async function getClientSessionContext(clientId: string) {
       },
     }),
     prisma.appointment.count({
-      where: { clientId, OR: [{ status: "COMPLETED" }, { status: "SCHEDULED", startsAt: { lt: new Date() } }] },
+      where: { clientId, ...SESSIONS_ONLY, OR: [{ status: "COMPLETED" }, { status: "SCHEDULED", startsAt: { lt: new Date() } }] },
     }),
   ]);
 
@@ -507,7 +508,7 @@ export async function saveSessionRecap(
   if (!user || !hasPermission(user, "appointments.manage")) {
     return { error: "You don't have permission to edit appointments." };
   }
-  const appt = await prisma.appointment.findUnique({ where: { id: appointmentId }, select: { technologies: true, clientId: true, status: true } });
+  const appt = await prisma.appointment.findUnique({ where: { id: appointmentId }, select: { technologies: true, clientId: true, status: true, title: true } });
   if (!appt) return { error: "Appointment not found." };
   const previous = Array.isArray(appt.technologies) ? (appt.technologies as Record<string, unknown>[]) : [];
   const used = new Set<number>();
@@ -525,9 +526,12 @@ export async function saveSessionRecap(
     return out;
   });
   const estimatedMinutes = technologies.reduce((s, t) => s + (Number(t.minutes) || 0), 0) || null;
+  // An evaluation/spray-tan visit where a treatment was also done becomes a normal session.
+  const becameSession = isServiceVisit(appt) && data.technologies.length > 0 && !serviceVisitTitle(data.technologies.map((t) => t.name));
+  const newTitle = becameSession ? `Session ${await getNextSessionNumber(appt.clientId)}` : null;
   await prisma.appointment.update({
     where: { id: appointmentId },
-    data: { technologies: technologies as Prisma.InputJsonValue, ...(estimatedMinutes ? { estimatedMinutes } : {}) },
+    data: { ...(newTitle ? { title: newTitle } : {}), technologies: technologies as Prisma.InputJsonValue, ...(estimatedMinutes ? { estimatedMinutes } : {}) },
   });
   if (data.status && data.status !== appt.status) {
     const r = await updateAppointment(appointmentId, { status: data.status });
@@ -547,4 +551,17 @@ export async function confirmSessionsAsPlanned(ids: string[]) {
   for (const a of appts) await updateAppointment(a.id, { status: "COMPLETED" });
   revalidatePath("/hub/recap");
   return { success: true, count: appts.length };
+}
+
+/** Saves the client's address from an appointment panel (used for Waze / Google Maps directions). */
+export async function setClientAddress(clientId: string, address: string): Promise<{ success?: true; error?: string }> {
+  const user = await getCurrentHubUser();
+  if (!user || !hasPermission(user, "appointments.manage")) return { error: "You don't have permission to edit appointments." };
+  const value = String(address ?? "").trim().slice(0, 240);
+  if (!value) return { error: "Enter an address." };
+  await prisma.client.update({ where: { id: clientId }, data: { address: value } });
+  revalidatePath("/hub/appointments");
+  revalidatePath("/hub/dashboard");
+  revalidatePath(`/hub/clients/${clientId}`);
+  return { success: true };
 }

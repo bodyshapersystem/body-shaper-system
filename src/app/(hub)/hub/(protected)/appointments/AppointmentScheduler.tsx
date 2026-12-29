@@ -7,6 +7,7 @@ import PackageTracker from "./PackageTracker";
 import { techKey, formatTechList } from "@/lib/tech-count";
 import { zonesFor, zoneShort } from "@/lib/tech-zones";
 import { TECHNOLOGIES } from "@/lib/technologies";
+import { VISIT_SERVICES, serviceVisitTitle } from "@/lib/visit-services";
 import MiniCalendar from "./MiniCalendar";
 import ClientAppointmentHistoryCalendar from "./ClientAppointmentHistoryCalendar";
 
@@ -155,6 +156,10 @@ export default function AppointmentScheduler({
     setSelectedTechs((prev) => prev.map((t) => (t.name === name ? { ...t, zone: t.zone === zone ? undefined : zone } : t)));
   }
 
+  function setTechMinutes(name: string, minutes: number) {
+    setSelectedTechs((prev) => prev.map((t) => (t.name === name ? { ...t, minutes } : t)));
+  }
+
   function setTechNumber(name: string, value: string) {
     const n = value === "" ? undefined : Math.max(1, Math.floor(Number(value)));
     setSelectedTechs((prev) => prev.map((t) => (t.name === name ? { ...t, number: n } : t)));
@@ -164,6 +169,9 @@ export default function AppointmentScheduler({
 
   const effectiveSystem = systemOverride.trim() || context?.system || null;
   const effectiveSession = sessionOverride !== "" ? sessionOverride : context?.currentSession ?? 1;
+
+  /** Set when the visit is only an evaluation and/or spray tan — not a package session. */
+  const serviceTitle = serviceVisitTitle(selectedTechs.map((t) => t.name));
 
   function selectedDate(): Date {
     if (dateMode === "today") return today;
@@ -186,7 +194,7 @@ export default function AppointmentScheduler({
     const startsAt = selectedDate();
     startsAt.setHours(h, m, 0, 0);
 
-    const title = effectiveSystem ? `Session ${effectiveSession} — ${effectiveSystem}` : `Session ${effectiveSession}`;
+    const title = serviceTitle ? serviceTitle : effectiveSystem ? `Session ${effectiveSession} — ${effectiveSystem}` : `Session ${effectiveSession}`;
 
     const formData = new FormData();
     formData.set("clientId", clientId);
@@ -225,8 +233,8 @@ export default function AppointmentScheduler({
     return (
       <div className="sched-success">
         <span className="sched-success-check">✓</span>
-        <h3>Session Scheduled</h3>
-        <p>Session {effectiveSession} has been successfully scheduled.</p>
+        <h3>{serviceTitle ? "Appointment Scheduled" : "Session Scheduled"}</h3>
+        <p>{serviceTitle ?? `Session ${effectiveSession}`} has been successfully scheduled.</p>
         <div className="sched-confirm-details">
           <div>
             <span>Client</span>
@@ -404,6 +412,31 @@ export default function AppointmentScheduler({
                 );
               })}
             </ul>
+            <h4 className="sched-subheading" style={{ marginTop: 18 }}>Other visits</h4>
+            <p className="sched-hint">Booked on their own, these don&apos;t use a session from the client&apos;s package.</p>
+            <ul className="sched-tech-list">
+              {VISIT_SERVICES.map((service) => {
+                const selected = selectedTechs.find((t) => t.name === service.name);
+                return (
+                  <li key={service.name} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <label className="sched-tech-row" style={{ flex: 1 }}>
+                      <input type="checkbox" checked={!!selected} onChange={() => toggleTech(service)} className="sched-checkbox" />
+                      <span className="sched-tech-name">{service.name}</span>
+                      <span className="sched-tech-time">{service.label}</span>
+                    </label>
+                    {selected && (
+                      <div className="zone-chips" role="group" aria-label={`${service.name} duration`}>
+                        {service.durations.map((m) => (
+                          <button key={m} type="button" aria-pressed={selected.minutes === m} className={selected.minutes === m ? "zone-chip on" : "zone-chip"} onClick={() => setTechMinutes(service.name, m)}>
+                            {m} min
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
             <div className="sched-duration-summary">
               <span>Estimated Duration</span>
               <strong>{estimatedDuration || 0} min</strong>
@@ -496,7 +529,7 @@ export default function AppointmentScheduler({
           {error && <p className="sched-error">{error}</p>}
 
           <button type="button" className="sched-cta sched-cta-block" disabled={isPending} onClick={handleSchedule}>
-            {isPending ? "Scheduling…" : "Confirm & Schedule Session →"}
+            {isPending ? "Scheduling…" : serviceTitle ? "Confirm & Schedule →" : "Confirm & Schedule Session →"}
           </button>
         </>
       )}

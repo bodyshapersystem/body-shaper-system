@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { saveSessionRecap } from "@/app/(hub)/hub/(protected)/appointments/actions";
 import { TECHNOLOGIES } from "@/lib/technologies";
 import { techKey } from "@/lib/tech-count";
+import { VISIT_SERVICES, visitService } from "@/lib/visit-services";
 import { zonesFor } from "@/lib/tech-zones";
 
 type Tech = { name: string; minutes?: number; number?: number | null; zone?: string | null };
@@ -77,7 +78,7 @@ export default function SessionDoneEditor({
                 {sel.name.replace(/[™®]/g, "").replace(/ Elite/, "")}
                 {dupes && sel.zone ? ` · ${zones.find((z) => z.key === sel.zone)?.label ?? ""}` : ""}
               </button>
-              <label className="sde-num">
+              {!visitService(sel.name) && <label className="sde-num">
                 #
                 <input
                   type="number"
@@ -87,7 +88,7 @@ export default function SessionDoneEditor({
                   onChange={(e) => patch(sel.uid, { number: e.target.value === "" ? null : Number(e.target.value) })}
                   aria-label={`${sel.name} number`}
                 />
-              </label>
+              </label>}
               {zones.length > 0 && (
                 <div className="zone-chips sde-zones">
                   {zones.map((z) => (
@@ -102,7 +103,7 @@ export default function SessionDoneEditor({
         })}
       </div>
       <div className="sde-add">
-        {TECHNOLOGIES.map((t) => {
+        {[...TECHNOLOGIES, ...VISIT_SERVICES].map((t) => {
           const count = techs.filter((x) => techKey(x.name) === techKey(t.name)).length;
           return (
             <button key={t.name} type="button" className="zone-chip" onClick={() => add(t.name, t.minutes)}>

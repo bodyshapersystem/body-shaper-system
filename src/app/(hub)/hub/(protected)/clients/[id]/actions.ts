@@ -1,5 +1,6 @@
 "use server";
 
+import { SESSIONS_ONLY } from "@/lib/visit-services";
 import { prisma } from "@/lib/prisma";
 import { getCurrentHubUser, hasPermission } from "@/lib/permissions";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -389,7 +390,7 @@ export async function getClientOverviewSummary(clientId: string) {
       },
     }),
     prisma.appointment.count({
-      where: { clientId, OR: [{ status: "COMPLETED" }, { status: "SCHEDULED", startsAt: { lt: new Date() } }] },
+      where: { clientId, ...SESSIONS_ONLY, OR: [{ status: "COMPLETED" }, { status: "SCHEDULED", startsAt: { lt: new Date() } }] },
     }),
     prisma.appointment.count({ where: { clientId, status: "NO_SHOW" } }),
     prisma.payment.aggregate({ where: { clientId, status: "PAID" }, _sum: { amountCents: true } }),

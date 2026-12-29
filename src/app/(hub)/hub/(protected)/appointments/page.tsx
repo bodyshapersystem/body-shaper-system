@@ -1,3 +1,4 @@
+import { isServiceVisit } from "@/lib/visit-services";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentHubUser, hasPermission } from "@/lib/permissions";
@@ -78,7 +79,7 @@ export default async function HubAppointmentsPage({
       },
       orderBy: { startsAt: "asc" },
     }),
-    prisma.appointment.findMany({ where: { status: { not: "CANCELLED" } }, select: { clientId: true, startsAt: true, status: true }, orderBy: { startsAt: "asc" } }),
+    prisma.appointment.findMany({ where: { status: { not: "CANCELLED" } }, select: { clientId: true, startsAt: true, status: true, title: true }, orderBy: { startsAt: "asc" } }),
     prisma.client.findMany({ where: { archivedAt: null }, orderBy: { firstName: "asc" }, select: { id: true, firstName: true, lastName: true } }),
     prisma.user.findMany({ where: { roleId: { not: "role_client" } }, orderBy: { fullName: "asc" }, select: { id: true, fullName: true } }),
   ]);
@@ -88,7 +89,7 @@ export default async function HubAppointmentsPage({
   const completedCountByClient = new Map<string, number>();
   for (const a of allAppointments) {
     if (!firstApptByClient.has(a.clientId)) firstApptByClient.set(a.clientId, a.startsAt.toISOString());
-    if (a.status === "COMPLETED") completedCountByClient.set(a.clientId, (completedCountByClient.get(a.clientId) ?? 0) + 1);
+    if (a.status === "COMPLETED" && !isServiceVisit(a)) completedCountByClient.set(a.clientId, (completedCountByClient.get(a.clientId) ?? 0) + 1);
   }
 
   // Real distinct zones (client cities) seen across all clients, for the zone pill filter.
@@ -120,8 +121,10 @@ export default async function HubAppointmentsPage({
       email: a.client.email,
       phone: a.client.phone,
       zone: a.client.city,
+      address: a.client.address,
+      locationType: a.locationType,
       system: recSystem,
-      totalSessions,
+      totalSessions: isServiceVisit(a) ? null : totalSessions,
       notes: a.notes,
       paymentStatus: lastPayment?.status ?? null,
       hasWaiver,

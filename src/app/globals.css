@@ -6377,3 +6377,13 @@ div.hsoc-kpi:hover{ transform:none; }
 @media(max-width:900px){
   main .home-hero-photo,.home-hero-photo#top,.sys-hero-photo.systems-art-hero,.sys-hero-photo.experience-art-hero{padding-top:67px!important}
 }
+
+/* Appointment panel — client address with Waze / Google Maps */
+.apd-address{ padding:12px 0; border-bottom:1px solid rgba(184,160,136,0.25); font-family:var(--sans); display:grid; gap:10px; justify-items:start; }
+.apd-address-label{ font-size:12px; color:rgba(184,160,136,0.75); }
+.apd-address-link{ color:#F6F3EE; font-size:16px; line-height:1.4; text-decoration:underline; text-underline-offset:4px; text-decoration-color:rgba(233,211,174,0.6); overflow-wrap:anywhere; }
+.apd-address-actions{ display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; }
+.apd-address-empty{ margin:0; font-size:13px; color:#B8A088; }
+.apd-address-edit{ background:none; border:0; padding:4px 0; font:inherit; font-size:12px; color:#e9d3ae; text-decoration:underline; cursor:pointer; }
+.apd-address .apd-choice{ width:100%; box-sizing:border-box; }
+.apd-panel-marble .apd-name{ color:#F6F3EE; }

@@ -20,6 +20,8 @@ export type CalendarEvent = {
   email: string;
   phone: string | null;
   zone: string | null;
+  address: string | null;
+  locationType: "HOME" | "STUDIO";
   system: string | null;
   totalSessions: number | null;
   notes: string | null;

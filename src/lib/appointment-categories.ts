@@ -15,7 +15,7 @@ const CONSULTATION_KEYWORDS = [
   "consultation", "consult", "body blueprint", "blueprint", "photo", "measurement", "evaluation", "baseline",
 ];
 const INDIVIDUAL_TREATMENT_KEYWORDS = [
-  "exilis", "ems", "endospheres", "lymphatic", "massage", "cavitation", "carboxy",
+  "exilis", "ems", "endospheres", "lymphatic", "massage", "cavitation", "carboxy", "spray tan",
 ];
 
 export function categorizeAppointment(title: string, technologies?: string[] | null): AppointmentColorCategory {

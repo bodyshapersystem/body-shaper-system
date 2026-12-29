@@ -1,3 +1,4 @@
+import { SESSIONS_ONLY } from "@/lib/visit-services";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -51,7 +52,7 @@ export async function computeBlueprintScore(clientId: string): Promise<{
       where: { clientId, status: { in: ["ACTIVE", "BASELINE_PENDING", "BASELINE_COMPLETED", "VALIDATED", "IN_PROGRESS", "COMPLETED"] } },
       orderBy: { version: "desc" },
     }),
-    prisma.appointment.count({ where: { clientId, status: "COMPLETED" } }),
+    prisma.appointment.count({ where: { clientId, ...SESSIONS_ONLY, status: "COMPLETED" } }),
     prisma.appointment.count({ where: { clientId, status: "NO_SHOW" } }),
     prisma.measurement.findMany({
       where: { clientId, bodyFatPercent: { not: null } },

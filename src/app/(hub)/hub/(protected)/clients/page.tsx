@@ -1,3 +1,4 @@
+import { SESSIONS_ONLY } from "@/lib/visit-services";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -82,7 +83,7 @@ export default async function HubClientsPage({
         // Dashboard: an appointment counts once its time has passed,
         // without needing a manual status flip first.
         prisma.appointment.count({
-          where: { clientId: c.id, OR: [{ status: "COMPLETED" }, { status: "SCHEDULED", startsAt: { lt: new Date() } }] },
+          where: { clientId: c.id, ...SESSIONS_ONLY, OR: [{ status: "COMPLETED" }, { status: "SCHEDULED", startsAt: { lt: new Date() } }] },
         }),
         prisma.payment.aggregate({ where: { clientId: c.id, status: "PAID" }, _sum: { amountCents: true } }),
         prisma.payment.aggregate({ where: { clientId: c.id, status: "PENDING" }, _sum: { amountCents: true } }),

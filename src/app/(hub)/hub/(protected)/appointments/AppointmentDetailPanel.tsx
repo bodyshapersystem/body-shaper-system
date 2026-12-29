@@ -7,6 +7,7 @@ import { updateAppointment, cancelAppointment, deleteAppointmentPermanently, res
 import { formatTechList } from "@/lib/tech-count";
 import { zoneShort } from "@/lib/tech-zones";
 import SessionDoneEditor from "@/components/hub/SessionDoneEditor";
+import AppointmentAddress from "@/components/hub/AppointmentAddress";
 import EditAppointmentTime from "@/components/hub/EditAppointmentTime";
 import { CATEGORY_LABELS } from "@/lib/appointment-categories";
 import type { CalendarEvent } from "./WeekCalendar";
@@ -108,8 +109,9 @@ export default function AppointmentDetailPanel({
         </div>
 
         <div className="apd-detail-list">
+          <AppointmentAddress clientId={event.clientId} address={event.address} city={event.zone} locationType={event.locationType} canEdit={canManage} />
           <div className="apd-detail-row"><span>system / treatment</span><strong>{event.title}</strong></div>
-          <div className="apd-detail-row"><span>appointment type</span><strong>Mobile Appointment</strong></div>
+          <div className="apd-detail-row"><span>appointment type</span><strong>{event.locationType === "STUDIO" ? "Studio Appointment" : "Mobile Appointment"}</strong></div>
           {event.technologies && event.technologies.length > 0 && (
             <div className="apd-detail-row">
               <span>technologies</span>

@@ -1,3 +1,4 @@
+import { SESSIONS_ONLY } from "@/lib/visit-services";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -16,7 +17,7 @@ import { prisma } from "@/lib/prisma";
 export async function getNextSessionNumber(clientId: string): Promise<number> {
   const [completedCount, latestPhoto, latestBodyMeasurement, latestRenpho] = await Promise.all([
     prisma.appointment.count({
-      where: { clientId, OR: [{ status: "COMPLETED" }, { status: "SCHEDULED", startsAt: { lt: new Date() } }] },
+      where: { clientId, ...SESSIONS_ONLY, OR: [{ status: "COMPLETED" }, { status: "SCHEDULED", startsAt: { lt: new Date() } }] },
     }),
     prisma.photo.findFirst({ where: { clientId, sessionNumber: { not: null } }, orderBy: { sessionNumber: "desc" }, select: { sessionNumber: true } }),
     prisma.bodyMeasurement.findFirst({ where: { clientId, sessionNumber: { not: null } }, orderBy: { sessionNumber: "desc" }, select: { sessionNumber: true } }),
