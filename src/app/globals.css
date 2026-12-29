@@ -6397,3 +6397,12 @@ div.hsoc-kpi:hover{ transform:none; }
 .apd-address-light .apd-address-edit{ color:#6b1f2c; }
 .apd-address-light .apd-choice{ max-width:420px; background:rgba(255,255,255,.5); border-color:rgba(110,91,77,.2); }
 .apd-address-light .apd-choice-warn{ color:#8a2b2b; }
+
+/* Scheduler — first choice: Systems / Body Blueprint / Spray Tan */
+.sched-visit-types{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.sched-visit-type{ display:flex; flex-direction:column; gap:4px; text-align:left; padding:16px 18px; border:1px solid rgba(92,26,31,.2); border-radius:14px; background:#fff; color:#6E5B4D; font-family:var(--sans); font-size:12px; line-height:1.4; cursor:pointer; }
+.sched-visit-type strong{ font-family:var(--serif); font-size:20px; font-weight:500; color:#2B2622; line-height:1.2; }
+.sched-visit-type.on{ background:#3A0F16 url('/images/rewards/society-rules-bg.jpg') center/cover; border-color:transparent; color:rgba(246,243,238,.85); }
+.sched-visit-type.on strong{ color:#F6F3EE; }
+.sched-visit-type:focus-visible{ outline:2px solid #6b1f2c; outline-offset:2px; }
+@media(max-width:700px){ .sched-visit-types{ grid-template-columns:1fr; } }
