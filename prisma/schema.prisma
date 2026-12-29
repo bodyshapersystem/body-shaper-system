@@ -1364,6 +1364,7 @@ enum EmailTemplate {
   SOCIETY_APPROVED
   SOCIETY_COMMISSION
   DAILY_RECAP
+  YEAR_END_LETTER
 }
 
 enum EmailStatus {
